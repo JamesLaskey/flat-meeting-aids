@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { MeetingTimerChain } from './timekeeping'
 import { Temporal } from '@js-temporal/polyfill'
 import { isImmutable, List, type RecordOf } from 'immutable'
-import { makeTimeNotification } from './world'
+import { makeTimeNotification } from '../state/world'
 
 test('MeetingTimerChain_start', () => {
     const now = Temporal.Instant.fromEpochMilliseconds(10)

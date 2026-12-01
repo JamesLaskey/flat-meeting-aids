@@ -1,5 +1,5 @@
 import type { RecordOf } from "immutable"
-import type { UpdateFnResult, World } from "./world"
+import type { UpdateFnResult, World } from "../state/world"
 import type { Participant } from "../participants"
 import { isError } from "es-toolkit"
 

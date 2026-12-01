@@ -2,6 +2,7 @@ import { Temporal } from "@js-temporal/polyfill";
 import type { RecordOf } from "immutable";
 import { Record, List, Set } from 'immutable';
 import type { AccessSystem, InMemAccess } from "../access";
+import type { PersistenceStore } from "../backup";
 
 export type UpdateFnResult<T extends Object> = [RecordOf<T> | Error, RecordOf<WorldUpdates>]
 
@@ -38,11 +39,6 @@ const worldUpdateDefaults: WorldUpdates = {
 }
 export const makeWorldUpdates: Record.Factory<WorldUpdates> = Record(worldUpdateDefaults)
 
-interface Storage {
-    put(key: string, json: string): Error | undefined;
-    get(key: string): string | Error;
-}
-
 interface Broadcast {
     send(key: string, json: string): Error | undefined;
 }
@@ -53,7 +49,7 @@ interface Logger {
 
 export interface World {
     access: AccessSystem;
-    storage: Storage;
+    storage: PersistenceStore;
     broadcast: Broadcast;
     logger: Logger;
 
