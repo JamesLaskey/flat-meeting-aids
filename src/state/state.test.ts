@@ -8,7 +8,7 @@ import { makeTimeNotification, makeWorldUpdates } from '../state/world'
 import { List } from 'immutable'
 import { isError } from 'es-toolkit'
 
-test("update_success_allSideEffects", () => {
+test("update_startmeetingtimersuccess_allSideEffects", () => {
     const now = Temporal.Instant.fromEpochMilliseconds(10)
     Temporal.Now.instant = () => now 
     const fakePersist = new FakePersistenceStore()
