@@ -1,5 +1,5 @@
 import type { RecordOf } from "immutable"
-import type { UpdateFnResult, World } from "../state/world"
+import type { UpdateFnResult, World, WorldObject } from "../state/world"
 import type { Participant } from "../participants"
 import { isError } from "es-toolkit"
 
@@ -7,7 +7,7 @@ type Result<T> = T | Error
 
 type updateFn<T extends Object> = (i: RecordOf<T>) => UpdateFnResult<T>
 
-function update<T extends Object>(
+export function worldUpdate<T extends WorldObject>(
     world: World,
     actor: Participant,
     obj: RecordOf<T>,
@@ -24,14 +24,14 @@ function update<T extends Object>(
     if (worldUpdateErr) {
         return worldUpdateErr
     }
-    const json = resultObj.toJSON().toString()
-    const storeErr = world.storage.put("", json)
+    const json = JSON.stringify(resultObj.toJSON())
+    const storeErr = world.storage.save(resultObj.uuid, json)
     if (isError(storeErr)) {
         return storeErr
     }
-    const broadcastErr = world.broadcast.send("", json)
+    const broadcastErr = world.broadcast.send(resultObj.uuid, json)
     if (isError(broadcastErr)) {
         return broadcastErr
     }
-    return obj
+    return resultObj
 }

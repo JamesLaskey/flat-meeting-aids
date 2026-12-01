@@ -4,6 +4,7 @@ import { makeWorldUpdates, type TimeNotification, type UpdateFnResult, type Worl
 import { isError } from 'es-toolkit';
 
 type MeetingTimerChain = {
+    uuid: string
     notifications: List<RecordOf<TimeNotification>>;
     itemTimers: List<RecordOf<TimeNotification>>;
     currentItemTimer: RecordOf<TimeNotification> | undefined;
@@ -11,6 +12,7 @@ type MeetingTimerChain = {
     runningBudget: Temporal.Duration;
 }
 const meetingTimerChainDefaults: MeetingTimerChain = {
+    uuid: "nouuidset",
     notifications: List(),
     itemTimers: List(),
     currentItemTimer: undefined,
@@ -23,6 +25,7 @@ export namespace MeetingTimerChain {
     export const factory: Record.Factory<MeetingTimerChain> = Record(meetingTimerChainDefaults)
 
     export function create(
+        uuid: string,
         intendedDuration: Temporal.Duration,
         timers: List<RecordOf<TimeNotification>>,
         notifications?: List<RecordOf<TimeNotification>>,
@@ -32,6 +35,7 @@ export namespace MeetingTimerChain {
         }, new Temporal.Duration())
         const runningBudget = intendedDuration.subtract(itemTotalDuration)
         return factory({
+            uuid: uuid,
             notifications: notifications ?? List(),
             itemTimers: timers,
             intendedDuration: intendedDuration,

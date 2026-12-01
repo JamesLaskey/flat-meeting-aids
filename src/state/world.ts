@@ -5,6 +5,9 @@ import type { AccessSystem, InMemAccess } from "../access";
 import type { PersistenceStore } from "../backup";
 
 export type UpdateFnResult<T extends Object> = [RecordOf<T> | Error, RecordOf<WorldUpdates>]
+export interface WorldObject {
+    uuid: string
+}
 
 export type TimerUUID = string
 export type NotificationAction = "none" | "closeDiscussion" | "voteNow" | "warning"
@@ -39,11 +42,11 @@ const worldUpdateDefaults: WorldUpdates = {
 }
 export const makeWorldUpdates: Record.Factory<WorldUpdates> = Record(worldUpdateDefaults)
 
-interface Broadcast {
+export interface Broadcast {
     send(key: string, json: string): Error | undefined;
 }
 
-interface Logger {
+export interface Logger {
     log(msg: string): void;
 }
 
