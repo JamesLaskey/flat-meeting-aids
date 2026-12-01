@@ -5,17 +5,18 @@ import { isError } from "es-toolkit"
 
 type Result<T> = T | Error
 
-type updateFn<T extends Object> = (i: RecordOf<T>) => UpdateFnResult<T>
+type updateFn<T extends Object> = (i: RecordOf<T>, ...args: Array<any>) => UpdateFnResult<T>
 
 export function worldUpdate<T extends WorldObject>(
     world: World,
     actor: Participant,
     obj: RecordOf<T>,
-    updateFn: updateFn<T>): Result<RecordOf<T>> {
+    updateFn: updateFn<T>,
+    args: Array<any> = []): Result<RecordOf<T>> {
     if (!world.access.check(actor, updateFn)) {
         return new Error("${actor} not allowed to call ${updateFn}")
     }
-    const [resultOrErr, updates] = updateFn(obj)
+    const [resultOrErr, updates] = updateFn(obj, args)
     if (isError(resultOrErr)) {
         return resultOrErr
     }
