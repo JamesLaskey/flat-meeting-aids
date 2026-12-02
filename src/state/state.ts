@@ -16,6 +16,7 @@ export function worldUpdate<T extends WorldObject>(
     if (!world.access.check(actor, updateFn)) {
         return new Error("${actor} not allowed to call ${updateFn}")
     }
+    args.push(actor)
     const resultOrErr = updateFn(obj, args)
     if (isError(resultOrErr)) {
         return resultOrErr

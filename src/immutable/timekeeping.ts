@@ -25,7 +25,7 @@ export namespace MeetingTimerChain {
     export const factory: Record.Factory<MeetingTimerChain> = Record(meetingTimerChainDefaults)
 
     export function create(
-        uuid: string,
+        uuid: string = crypto.randomUUID(),
         intendedDuration: Temporal.Duration,
         timers: List<RecordOf<TimeNotification>>,
         notifications?: List<RecordOf<TimeNotification>>,
