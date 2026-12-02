@@ -5,7 +5,7 @@ import type { Participant, ParticipantId } from '../participants';
 import { random } from 'es-toolkit';
 import { hash } from 'es-toolkit/util/hash';
 
-namespace Voting {
+export namespace Voting {
     // This should not be shared from host to clients, whoever controls this can fake votes and uncover secret ballots
     // This also needs special handling to save somewhere
     export interface Salter {
@@ -51,7 +51,7 @@ namespace Voting {
         type: "majority",
         salter: new DefaultSalter(),
     }
-    const rankedChoiceFactory: Record.Factory<Election> = Record(electionDefaults)
+    export const electionFactory: Record.Factory<Election> = Record(electionDefaults)
 
     export function createElection(
         uuid: string = crypto.randomUUID(), 
@@ -60,7 +60,7 @@ namespace Voting {
         areBallotsSecret: boolean = false,
         salter: Salter = new DefaultSalter(),
     ): RecordOf<Election> {
-        return rankedChoiceFactory({
+        return electionFactory({
             uuid: uuid,
             options: options,
             type: type,

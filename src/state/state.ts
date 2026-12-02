@@ -17,7 +17,7 @@ export function worldUpdate<T extends WorldObject>(
         return new Error("${actor} not allowed to call ${updateFn}")
     }
     args.push(actor)
-    const resultOrErr = updateFn(obj, args)
+    const resultOrErr = updateFn(obj, ...args)
     if (isError(resultOrErr)) {
         return resultOrErr
     }

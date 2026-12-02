@@ -7,6 +7,7 @@ import { Temporal } from '@js-temporal/polyfill'
 import { makeTimeNotification, makeWorldUpdates } from '../state/world'
 import { List } from 'immutable'
 import { isError } from 'es-toolkit'
+import { Voting } from '../immutable/voting'
 
 test("update_startmeetingtimersuccess_allSideEffects", () => {
     const now = Temporal.Instant.fromEpochMilliseconds(10)
@@ -37,4 +38,53 @@ test("update_startmeetingtimersuccess_allSideEffects", () => {
     expect(result).toEqual(expectedResult)
     expect(fakeBroadcast.broadcast).toEqual(["uuid100", JSON.stringify(expectedResult.toJSON())])
     expect(fakePersist.saved).toEqual(["uuid100", JSON.stringify(expectedResult.toJSON())])
+})
+
+test("update_addSecretBallot", () => {
+    const now = Temporal.Instant.fromEpochMilliseconds(10)
+    Temporal.Now.instant = () => now 
+    const fakePersist = new FakePersistenceStore()
+    const fakeAccess = new FakeAccessSystem()
+    const fakeBroadcast = new FakeBroadcast()
+    const testWorld = new FakeWorld(fakeAccess, fakePersist, fakeBroadcast)
+    const alice = createParticipant("Alice", [])
+    alice.id = "aliceId"
+    const salter = {
+        getSalt() { return "salt" }
+    }
+    const election = Voting.createElection(
+        "uuid1", 
+        "majority", 
+        List([
+            {uuid: "uuid10", displayName: "option1"},
+            {uuid: "uuid11", displayName: "option2"},
+        ]), 
+        true, 
+        salter
+    )
+
+    const result = worldUpdate(testWorld, alice, election, Voting.castVote, ["uuid100", List(["uuid11"])])
+    
+    expect(isError(result)).toBe(false)
+    const expectedResult = Voting.electionFactory({
+        uuid: "uuid1",
+        ballots: List([
+            {
+                uuid: "uuid100",
+                voter: { secretId: "RntK8y1h-d-HOGhg_ZEbhXa-Zq4fIyjdP_n7IBSep7I" },
+                selectionIds: List(["uuid11"])
+            }
+        ]),
+        options: List([
+            {uuid: "uuid10", displayName: "option1"},
+            {uuid: "uuid11", displayName: "option2"},
+        ]),
+        status: "open",
+        areBallotsSecret: true,
+        type: "majority",
+        salter: salter,
+    })
+    expect(result).toEqual(expectedResult)
+    expect(fakeBroadcast.broadcast).toEqual(["uuid1", JSON.stringify(expectedResult.toJSON())])
+    expect(fakePersist.saved).toEqual(["uuid1", JSON.stringify(expectedResult.toJSON())])
 })
