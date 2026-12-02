@@ -75,6 +75,9 @@ namespace Voting {
         selectionIds: List<string>, 
         actor: Participant,
     ): UpdateFnResult<Election> {
+        if (election.status !== "open") {
+            return new Error("election has already run")
+        }
         if (!selectionIds.isSubset(election.options.map((o) => o.uuid))) {
             return new Error(`${selectionIds} in vote not a subset of election options ${election.options}`)
         }
@@ -88,5 +91,23 @@ namespace Voting {
             selectionIds: selectionIds,
         }
         return [election.update('ballots', (bl) => bl.push(ballot)), makeWorldUpdates()]
+    }
+
+    export function addOption(election: RecordOf<Election>, option: ElectionOption): UpdateFnResult<Election> {
+        return [election.update('options', (ol) => ol.push(option)), makeWorldUpdates()]
+    }
+
+    export function runElection(election: RecordOf<Election>): UpdateFnResult<Election> {
+        if (election.type === "majority") {
+            const voteIds: List<string> = election.ballots.map(b => b.selectionIds.first()).filter(id => id !== undefined)
+            const voteTotals = voteIds.countBy(i => i)
+            const winnerId = voteTotals.reduce((best, v, k) => v > best.v ? {k: k, v: v} : best, {k: "reducebase", v: -1})
+            const winner = election.options.find(o => o.uuid === winnerId.k)
+            if (winner === undefined) {
+                return new Error(`failed to find majority election winner with id ${winnerId}`)
+            }
+            return [election.set('status', List([winner])), makeWorldUpdates()]
+        }
+        return new Error(`${election.type} not implemented`)
     }
 }
