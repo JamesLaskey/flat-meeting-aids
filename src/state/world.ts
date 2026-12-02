@@ -4,7 +4,10 @@ import { Record, List, Set } from 'immutable';
 import type { AccessSystem, InMemAccess } from "../access";
 import type { PersistenceStore } from "../backup";
 
-export type UpdateFnResult<T extends Object> = [RecordOf<T> | Error, RecordOf<WorldUpdates>]
+export type UpdateFnResult<T extends Object> = [RecordOf<T>, RecordOf<WorldUpdates>] | Error 
+export function updateResultAsResult<T extends Object>(res: UpdateFnResult<T>): [RecordOf<T>, RecordOf<WorldUpdates>] {
+    return res as [RecordOf<T>, RecordOf<WorldUpdates>]
+}
 export interface WorldObject {
     uuid: string
 }

@@ -68,13 +68,14 @@ export namespace MeetingTimerChain {
     }
 
     export function start(chain: RecordOf<MeetingTimerChain>): MeetingChainUpdateResult {
-        const [result, worldUpdates] = advance(chain)
+        const result = advance(chain)
         if (isError(result)) {
-            return [result, makeWorldUpdates()]
+            return result
         }
-        const result2 = result.update('notifications', l => l.map((t) => t.set('start', Temporal.Now.instant())))
-        const worldUpdates2 = worldUpdates.update('startTimers', t => t.concat(result2.notifications))
-        return [result2, worldUpdates2]
+        const [mtc, updates] = result
+        const mtc2 = mtc.update('notifications', l => l.map((t) => t.set('start', Temporal.Now.instant())))
+        const worldUpdates2 = updates.update('startTimers', t => t.concat(mtc2.notifications))
+        return [mtc2, worldUpdates2]
     }
 }
 

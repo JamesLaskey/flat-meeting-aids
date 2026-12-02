@@ -2,7 +2,8 @@ import { expect, test } from 'vitest'
 import { MeetingTimerChain } from './timekeeping'
 import { Temporal } from '@js-temporal/polyfill'
 import { isImmutable, List, type RecordOf } from 'immutable'
-import { makeTimeNotification, makeWorldUpdates } from '../state/world'
+import { makeTimeNotification, makeWorldUpdates, updateResultAsResult } from '../state/world'
+import { isError } from 'es-toolkit'
 
 test('MeetingTimerChain_start', () => {
     const now = Temporal.Instant.fromEpochMilliseconds(10)
@@ -14,8 +15,10 @@ test('MeetingTimerChain_start', () => {
         List([makeTimeNotification({uuid: "uuid2"}), makeTimeNotification({uuid: "uuid3"})]),
     )
 
-    const [result, updates] = MeetingTimerChain.start(meetingTimerChain)
+    const resultOrErr = MeetingTimerChain.start(meetingTimerChain)
 
+    expect(isError(resultOrErr)).toBe(false)
+    const [result, updates] = updateResultAsResult(resultOrErr)
     expect(result).toEqual(MeetingTimerChain.factory({
         uuid: "uuid100",
         notifications: List([makeTimeNotification({uuid: "uuid2", start: now}), makeTimeNotification({uuid: "uuid3", start: now})]),
