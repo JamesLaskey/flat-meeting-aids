@@ -33,7 +33,7 @@ export namespace Voting {
 
     type ElectionType = "rcv" | "optIn" | "optOut" | "majority"
     type ElectionStatus = "open" | List<ElectionOption>
-    type Election = {
+    export type Election = {
         uuid: string;
         ballots: List<Ballot>;
         options: List<ElectionOption>;

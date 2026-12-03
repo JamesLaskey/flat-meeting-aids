@@ -16,7 +16,7 @@ export interface AccessSystem {
 }
 
 type FunctionKey = string
-type CapabilityId = string;
+export type CapabilityId = string;
 export type Capability = {readonly name: CapabilityId, readonly functions: Set<FunctionKey>};
 
 export class InMemAccess implements AccessSystem { 

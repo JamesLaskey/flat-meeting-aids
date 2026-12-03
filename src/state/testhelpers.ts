@@ -1,6 +1,6 @@
 import type { RecordOf } from 'immutable';
 import type { AccessSystem, Capability } from '../access';
-import type { Broadcast, Logger, World, WorldUpdates } from './world'
+import type { Broadcast, Logger, StateHolder, World, WorldUpdates } from './world'
 import type { Participant, Role } from '../participants';
 import type { PersistenceStore } from '../backup';
 
@@ -69,6 +69,10 @@ export class FakeWorld implements World {
         this.storage = fakePersist
         this.broadcast = fakeBroadcast
     }
+    state: StateHolder = {
+        timers: new Map(),
+        elections: new Map(),
+    };
     access: FakeAccessSystem
     storage: FakePersistenceStore
     broadcast: FakeBroadcast

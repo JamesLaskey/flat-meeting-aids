@@ -3,6 +3,7 @@ import type { RecordOf } from "immutable";
 import { Record, List, Set } from 'immutable';
 import type { AccessSystem, InMemAccess } from "../access";
 import type { PersistenceStore } from "../backup";
+import type { Voting } from "../immutable/voting";
 
 export type UpdateFnResult<T extends Object> = [RecordOf<T>, RecordOf<WorldUpdates>] | Error 
 export function updateResultAsResult<T extends Object>(res: UpdateFnResult<T>): [RecordOf<T>, RecordOf<WorldUpdates>] {
@@ -53,7 +54,13 @@ export interface Logger {
     log(msg: string): void;
 }
 
+export interface StateHolder {
+    timers: Map<string, RecordOf<TimeNotification>>;
+    elections: Map<string, RecordOf<Voting.Election>>;
+}
+
 export interface World {
+    state: StateHolder;
     access: AccessSystem;
     storage: PersistenceStore;
     broadcast: Broadcast;

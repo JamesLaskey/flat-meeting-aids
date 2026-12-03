@@ -1,11 +1,12 @@
-import type { RecordOf } from "immutable"
-import type { UpdateFnResult, World, WorldObject } from "../state/world"
+import type { Map, RecordOf } from "immutable"
+import type { TimeNotification, UpdateFnResult, World, WorldObject } from "../state/world"
 import type { Participant } from "../participants"
 import { isError } from "es-toolkit"
+import type { Voting } from "../immutable/voting"
 
 type Result<T> = T | Error
 
-type updateFn<T extends Object> = (i: RecordOf<T>, ...args: Array<any>) => UpdateFnResult<T>
+export type updateFn<T extends Object> = (i: RecordOf<T>, ...args: Array<any>) => UpdateFnResult<T>
 
 export function worldUpdate<T extends WorldObject>(
     world: World,
