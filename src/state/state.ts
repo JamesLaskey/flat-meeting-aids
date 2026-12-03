@@ -4,8 +4,6 @@ import type { Participant } from "../participants"
 import { isError } from "es-toolkit"
 import type { Voting } from "../immutable/voting"
 
-type Result<T> = T | Error
-
 export type updateFn<T extends Object> = (i: RecordOf<T>, ...args: Array<any>) => UpdateFnResult<T>
 
 export function worldUpdate<T extends WorldObject>(
@@ -13,28 +11,15 @@ export function worldUpdate<T extends WorldObject>(
     actor: Participant,
     obj: RecordOf<T>,
     updateFn: updateFn<T>,
-    args: Array<any> = []): Result<RecordOf<T>> {
+    args: Array<any> = []): RecordOf<T> {
     if (!world.access.check(actor, updateFn)) {
-        return new Error("${actor} not allowed to call ${updateFn}")
+        throw new Error("${actor} not allowed to call ${updateFn}")
     }
     args.push(actor)
-    const resultOrErr = updateFn(obj, ...args)
-    if (isError(resultOrErr)) {
-        return resultOrErr
-    }
-    const [resultObj, updates] = resultOrErr
-    const worldUpdateErr = world.applyUpdate(updates)
-    if (worldUpdateErr) {
-        return worldUpdateErr
-    }
+    const [resultObj, updates] = updateFn(obj, ...args)
+    world.applyUpdate(updates)
     const json = JSON.stringify(resultObj.toJSON())
-    const storeErr = world.storage.save(resultObj.uuid, json)
-    if (isError(storeErr)) {
-        return storeErr
-    }
-    const broadcastErr = world.broadcast.send(resultObj.uuid, json)
-    if (isError(broadcastErr)) {
-        return broadcastErr
-    }
+    world.storage.save(resultObj.uuid, json)
+    world.broadcast.send(resultObj.uuid, json)
     return resultObj
 }

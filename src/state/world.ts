@@ -5,7 +5,7 @@ import type { AccessSystem, InMemAccess } from "../access";
 import type { PersistenceStore } from "../backup";
 import type { Voting } from "../immutable/voting";
 
-export type UpdateFnResult<T extends Object> = [RecordOf<T>, RecordOf<WorldUpdates>] | Error 
+export type UpdateFnResult<T extends Object> = [RecordOf<T>, RecordOf<WorldUpdates>] 
 export function updateResultAsResult<T extends Object>(res: UpdateFnResult<T>): [RecordOf<T>, RecordOf<WorldUpdates>] {
     return res as [RecordOf<T>, RecordOf<WorldUpdates>]
 }
@@ -66,5 +66,5 @@ export interface World {
     broadcast: Broadcast;
     logger: Logger;
 
-    applyUpdate(updates: RecordOf<WorldUpdates>): Error | undefined;
+    applyUpdate(updates: RecordOf<WorldUpdates>): void;
 }

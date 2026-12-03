@@ -91,9 +91,7 @@ test("voting_addBallot_cannotVoteTwice", () => {
     )
 
     const [election2, w1] = updateResultAsResult(Voting.castVote(election, "uuid100", List(["uuid11"]), alice))
-    const resultOrErr = Voting.castVote(election2, "uuid101", List(["uuid10"]), alice)
-
-    expect(isError(resultOrErr)).toBe(true)
+    expect(() => Voting.castVote(election2, "uuid101", List(["uuid10"]), alice)).toThrow()
 })
 
 test("voting_addBallot_cannotVoteForNonOption", () => {
@@ -112,9 +110,7 @@ test("voting_addBallot_cannotVoteForNonOption", () => {
         salter
     )
 
-    const resultOrErr = Voting.castVote(election, "uuid101", List(["uuid13"]), alice)
-
-    expect(isError(resultOrErr)).toBe(true)
+    expect(() => Voting.castVote(election, "uuid101", List(["uuid13"]), alice)).toThrow()
 })
 
 test("voting_runElection_simpleMajority", () => {

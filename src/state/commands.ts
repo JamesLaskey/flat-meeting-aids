@@ -6,11 +6,11 @@ import type { World, StateHolder, WorldObject } from "./world";
 import { isError } from "es-toolkit";
 
 export namespace Commands {
-    const registry = new Map<string, (world: World, actor: Participant, objectId: string, argsJSON: string) => Error | [World, string]>()
+    const registry = new Map<string, (world: World, actor: Participant, objectId: string, argsJSON: string) => [World, string]>()
     export function registerUpdateCommand<T extends WorldObject>(
         fn: updateFn<T>,
         commandName: string,
-        jsonToArgs: (json: string) => Array<any> | Error,
+        jsonToArgs: (json: string) => Array<any>,
         locator: (stateHolder: StateHolder) => Map<string, RecordOf<T>>,
     ) {
         registry.set(
@@ -19,16 +19,10 @@ export namespace Commands {
                 const objMap = locator(world.state)
                 const initialObj = objMap.get(objectId)
                 if (!initialObj) {
-                    return new Error(`${objectId} not found`)
+                    throw new Error(`${objectId} not found`)
                 }
                 const args = jsonToArgs(argsJSON)
-                if (isError(args)) {
-                    return args
-                }
                 const result = worldUpdate(world, actor, initialObj, fn, args)
-                if (isError(result)) {
-                    return result
-                }
                 objMap.set(objectId, result)
                 return [world, JSON.stringify(result.toJSON())]
             }

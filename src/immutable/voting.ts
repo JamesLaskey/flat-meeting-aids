@@ -76,14 +76,14 @@ export namespace Voting {
         actor: Participant,
     ): UpdateFnResult<Election> {
         if (election.status !== "open") {
-            return new Error("election has already run")
+            throw new Error("election has already run")
         }
         if (!selectionIds.isSubset(election.options.map((o) => o.uuid))) {
-            return new Error(`${selectionIds} in vote not a subset of election options ${election.options}`)
+            throw new Error(`${selectionIds} in vote not a subset of election options ${election.options}`)
         }
         const voter = (election.areBallotsSecret) ? {secretId: hash(actor.id + election.salter.getSalt())} : actor.id
         if (election.ballots.map((b) => b.voter).contains(voter)) {
-            return new Error(`${actor} has already voted`)
+            throw new Error(`${actor} has already voted`)
         }
         const ballot = {
             uuid: uuid,
@@ -104,10 +104,10 @@ export namespace Voting {
             const winnerId = voteTotals.reduce((best, v, k) => v > best.v ? {k: k, v: v} : best, {k: "reducebase", v: -1})
             const winner = election.options.find(o => o.uuid === winnerId.k)
             if (winner === undefined) {
-                return new Error(`failed to find majority election winner with id ${winnerId}`)
+                throw new Error(`failed to find majority election winner with id ${winnerId}`)
             }
             return [election.set('status', List([winner])), makeWorldUpdates()]
         }
-        return new Error(`${election.type} not implemented`)
+        throw new Error(`${election.type} not implemented`)
     }
 }
