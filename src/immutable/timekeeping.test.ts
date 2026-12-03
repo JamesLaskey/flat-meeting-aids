@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { MeetingTimerChain } from './timekeeping'
 import { Temporal } from '@js-temporal/polyfill'
-import { isImmutable, List, type RecordOf } from 'immutable'
+import { List } from 'immutable'
 import { makeTimeNotification, makeWorldUpdates, updateResultAsResult } from '../state/world'
 import { isError } from 'es-toolkit'
 

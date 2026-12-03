@@ -1,8 +1,6 @@
-import { Temporal } from '@js-temporal/polyfill';
-import { List, Set, Record, type RecordOf } from 'immutable';
-import { makeWorldUpdates, type TimeNotification, type UpdateFnResult, type WorldUpdates } from '../state/world';
+import { List, Record, type RecordOf } from 'immutable';
+import { makeWorldUpdates, type UpdateFnResult } from '../state/world';
 import type { Participant, ParticipantId } from '../participants';
-import { random } from 'es-toolkit';
 import { hash } from 'es-toolkit/util/hash';
 
 export namespace Voting {

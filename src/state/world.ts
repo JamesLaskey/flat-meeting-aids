@@ -1,7 +1,7 @@
 import { Temporal } from "@js-temporal/polyfill";
 import type { RecordOf } from "immutable";
 import { Record, List, Set } from 'immutable';
-import type { AccessSystem, InMemAccess } from "../access";
+import type { AccessSystem } from "../access";
 import type { PersistenceStore } from "../backup";
 import type { Voting } from "../immutable/voting";
 

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { makeTimeNotification, makeWorldUpdates, updateResultAsResult } from '../state/world'
+import { makeWorldUpdates, updateResultAsResult } from '../state/world'
 import { Voting } from './voting'
 import { List } from 'immutable'
 import { isError } from 'es-toolkit'

@@ -1,6 +1,6 @@
 import { Temporal } from '@js-temporal/polyfill';
-import { List, Set, Record, type RecordOf } from 'immutable';
-import { makeWorldUpdates, type TimeNotification, type UpdateFnResult, type WorldUpdates } from '../state/world';
+import { List, Record, type RecordOf } from 'immutable';
+import { makeWorldUpdates, type TimeNotification, type UpdateFnResult } from '../state/world';
 import { isError } from 'es-toolkit';
 
 type MeetingTimerChain = {
