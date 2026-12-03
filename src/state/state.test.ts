@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { FakeAccessSystem, FakeBroadcast, FakePersistenceStore, FakeWorld } from './testhelpers'
 import { worldUpdate } from './state'
 import { createParticipant } from '../participants'
-import { MeetingTimerChain } from '../immutable/timekeeping'
+import { Timekeeping } from '../immutable/timekeeping'
 import { Temporal } from '@js-temporal/polyfill'
 import { makeTimeNotification } from '../state/world'
 import { List } from 'immutable'
@@ -17,17 +17,17 @@ test("update_startmeetingtimersuccess_allSideEffects", () => {
     const fakeBroadcast = new FakeBroadcast()
     const testWorld = new FakeWorld(fakeAccess, fakePersist, fakeBroadcast)
     const alice = createParticipant("Alice", [])
-    const meetingTimerChain = MeetingTimerChain.create(
+    const meetingTimerChain = Timekeeping.MeetingTimerChain.create(
         "uuid100",
         Temporal.Duration.from({minutes: 45}),
         List([makeTimeNotification({uuid: "uuid1"})]),
         List([makeTimeNotification({uuid: "uuid2"}), makeTimeNotification({uuid: "uuid3"})]),
     )
 
-    const result = worldUpdate(testWorld, alice, meetingTimerChain, MeetingTimerChain.start)
+    const result = worldUpdate(testWorld, alice, meetingTimerChain, Timekeeping.MeetingTimerChain.start)
     
     expect(isError(result)).toBe(false)
-    const expectedResult = MeetingTimerChain.factory({
+    const expectedResult = Timekeeping.MeetingTimerChain.factory({
         uuid: "uuid100",
         notifications: List([makeTimeNotification({uuid: "uuid2", start: now}), makeTimeNotification({uuid: "uuid3", start: now})]),
         itemTimers: List([makeTimeNotification({uuid: "uuid1"})]),
