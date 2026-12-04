@@ -1,14 +1,9 @@
 import { List, Set, Record, type RecordOf } from 'immutable';
-import { makeWorldUpdates, type UpdateFnResult, type WorldUpdates } from '../state/world';
+import { makeWorldUpdates, type Signal, type UpdateFnResult, type WorldUpdates } from '../state/world';
 import type { ParticipantId } from '../participants';
 import { Temporal } from '@js-temporal/polyfill';
 
-export namespace Rotation {
-    interface Signal {
-        command: string,
-        id: string,
-        argsJSON: string,
-    }
+export namespace Rotation { 
     interface Schedule {
         advanceEvery: Temporal.Duration;
         startingPoint: Temporal.Instant;
@@ -20,6 +15,7 @@ export namespace Rotation {
         previous: ParticipantId;
         lastRotation: Temporal.Instant;
         schedule: Schedule | undefined;
+        signalActAs: ParticipantId | undefined;
         onActiveSignal: Signal | undefined;
         onInActiveSignal: Signal | undefined;
     }
@@ -30,6 +26,7 @@ export namespace Rotation {
         previous: '',
         lastRotation: Temporal.Instant.fromEpochMilliseconds(100),
         schedule: undefined,
+        signalActAs: undefined,
         onActiveSignal: undefined,
         onInActiveSignal: undefined
     }
@@ -39,6 +36,7 @@ export namespace Rotation {
         uuid: string = crypto.randomUUID(),
         members: List<ParticipantId>,
         schedule: Schedule | undefined = undefined,
+        signalActAs: ParticipantId | undefined,
         onActive: Signal | undefined = undefined,
         onInActive: Signal | undefined = undefined,
     ): RecordOf<Rotation> {
@@ -51,8 +49,28 @@ export namespace Rotation {
             previous: previous,
             lastRotation: Temporal.Now.instant(),
             schedule: schedule,
+            signalActAs: signalActAs,
             onActiveSignal: onActive,
             onInActiveSignal: onInActive,
         })
+    }
+
+    export function advance(rotation: RecordOf<Rotation>): UpdateFnResult<Rotation> {
+        const worldUpdates = makeWorldUpdates({
+            signals: List([
+                rotation.onInActiveSignal,
+                rotation.onActiveSignal,
+            ]).filter(s => s !== undefined)
+        })
+        const previous = rotation.upNext
+        const upNext = rotation.members.get((rotation.members.findIndex(m => m === rotation.upNext) + 1) % rotation.members.size)
+        if (!upNext) {
+            throw new Error(`could not get next participant after ${previous} in rotation ${rotation.uuid}`)
+        }
+        return [rotation.merge({
+            previous: previous,
+            upNext: upNext,
+            lastRotation: Temporal.Now.instant(),
+        }), worldUpdates]
     }
 }

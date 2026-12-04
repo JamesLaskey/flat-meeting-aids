@@ -4,6 +4,7 @@ import { Record, List, Set } from 'immutable';
 import type { AccessSystem } from "../access";
 import type { PersistenceStore } from "../backup";
 import type { Voting } from "../immutable/voting";
+import type { ParticipantId } from "../participants";
 
 export type UpdateFnResult<T extends Object> = [RecordOf<T>, RecordOf<WorldUpdates>] 
 export function updateResultAsResult<T extends Object>(res: UpdateFnResult<T>): [RecordOf<T>, RecordOf<WorldUpdates>] {
@@ -11,6 +12,13 @@ export function updateResultAsResult<T extends Object>(res: UpdateFnResult<T>): 
 }
 export interface WorldObject {
     uuid: string
+}
+
+export interface Signal {
+    command: string,
+    id: string,
+    argsJSON: string,
+    actAs: ParticipantId,
 }
 
 export type TimerUUID = string
@@ -39,10 +47,12 @@ export const makeTimeNotification: Record.Factory<TimeNotification> = Record(tim
 export type WorldUpdates = {
     startTimers: List<RecordOf<TimeNotification>>;
     endTimers: Set<TimerUUID>;
+    signals: List<Signal>;
 }
 const worldUpdateDefaults: WorldUpdates = {
     startTimers: List(),
     endTimers: Set(),
+    signals: List(),
 }
 export const makeWorldUpdates: Record.Factory<WorldUpdates> = Record(worldUpdateDefaults)
 
