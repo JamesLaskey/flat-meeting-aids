@@ -64,7 +64,6 @@ test("rotation_advance_signals", () => {
     const rotation = Rotation.createRotation(
         "uuid1",
         List([alice.id, beatrice.id, candice.id]),
-        undefined,
         makeSignal({
             command: "com1",
             id: "uuidCom1",
@@ -129,7 +128,6 @@ test("rotation_changeMembership_currentActiveInNewMembership", () => {
     const rotation = Rotation.createRotation(
         "uuid1",
         List([alice.id, beatrice.id, candice.id]),
-        undefined,
         makeSignal({
             command: "com1",
             id: "uuidCom1",
@@ -181,7 +179,6 @@ test("rotation_changeMembership_currentActiveNotInNewMembership", () => {
     const rotation = Rotation.createRotation(
         "uuid1",
         List([alice.id, beatrice.id, candice.id]),
-        undefined,
         makeSignal({
             command: "com1",
             id: "uuidCom1",

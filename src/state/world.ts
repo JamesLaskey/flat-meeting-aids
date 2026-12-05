@@ -28,6 +28,13 @@ const signalDefaults: Signal = {
 }
 export const makeSignal: Record.Factory<Signal> = Record(signalDefaults)
 
+export interface Schedule {
+    uuid: string,
+    advanceEvery: Temporal.Duration;
+    startingPoint: Temporal.Instant;
+    signal: RecordOf<Signal>;
+}
+
 export type TimerUUID = string
 export type NotificationAction = "none" | "closeDiscussion" | "voteNow" | "warning"
 export type NotificationResult = {
@@ -55,11 +62,13 @@ export type WorldUpdates = {
     startTimers: List<RecordOf<TimeNotification>>;
     endTimers: Set<TimerUUID>;
     signals: List<RecordOf<Signal>>;
+    setSchedules: Set<Schedule>;
 }
 const worldUpdateDefaults: WorldUpdates = {
     startTimers: List(),
     endTimers: Set(),
     signals: List(),
+    setSchedules: Set(),
 }
 export const makeWorldUpdates: Record.Factory<WorldUpdates> = Record(worldUpdateDefaults)
 

@@ -1,20 +1,16 @@
 import { List, Set, Record, type RecordOf } from 'immutable';
-import { makeWorldUpdates, type Signal, type UpdateFnResult, type WorldUpdates } from '../state/world';
+import { makeWorldUpdates, type Schedule, type Signal, type UpdateFnResult, type WorldUpdates } from '../state/world';
 import type { ParticipantId } from '../participants';
 import { Temporal } from '@js-temporal/polyfill';
 
 export namespace Rotation { 
-    interface Schedule {
-        advanceEvery: Temporal.Duration;
-        startingPoint: Temporal.Instant;
-    }
     export type Rotation = {
         uuid: string;
         members: List<ParticipantId>;
         upNext: ParticipantId;
         current: ParticipantId;
         lastRotation: Temporal.Instant;
-        schedule: Schedule | undefined;
+        schedule: string | undefined;
         onActiveSignal: RecordOf<Signal> | undefined;
         onInActiveSignal: RecordOf<Signal> | undefined;
     }
@@ -33,7 +29,6 @@ export namespace Rotation {
     export function createRotation(
         uuid: string = crypto.randomUUID(),
         members: List<ParticipantId>,
-        schedule?: Schedule | undefined,
         onActive?: RecordOf<Signal> | undefined,
         onInActive?: RecordOf<Signal> | undefined,
     ): RecordOf<Rotation> {
@@ -45,7 +40,6 @@ export namespace Rotation {
             upNext: upNext,
             current: current,
             lastRotation: Temporal.Now.instant(),
-            schedule: schedule,
             onActiveSignal: onActive,
             onInActiveSignal: onInActive,
         })
@@ -82,5 +76,14 @@ export namespace Rotation {
             return advance(newRot)
         }
         return [newRot, makeWorldUpdates()]
+    }
+
+    export function setSchedule(rotation: RecordOf<Rotation>, schedule: RecordOf<Schedule>): UpdateFnResult<Rotation> {
+        return [
+            rotation.set('schedule', schedule.uuid),
+            makeWorldUpdates({
+                
+            })
+        ]
     }
 }
