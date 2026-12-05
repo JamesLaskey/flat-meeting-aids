@@ -1,5 +1,5 @@
 import { Temporal } from "@js-temporal/polyfill";
-import type { RecordOf } from "immutable";
+import { Map, type RecordOf } from "immutable";
 import { Record, List, Set } from 'immutable';
 import type { AccessSystem } from "../access";
 import type { PersistenceStore } from "../backup";
@@ -17,9 +17,16 @@ export interface WorldObject {
 export interface Signal {
     command: string,
     id: string,
-    argsJSON: string,
+    args: Map<string, any>,
     actAs: ParticipantId,
 }
+const signalDefaults: Signal = {
+    command: "",
+    id: "",
+    args: Map(),
+    actAs: "",
+}
+export const makeSignal: Record.Factory<Signal> = Record(signalDefaults)
 
 export type TimerUUID = string
 export type NotificationAction = "none" | "closeDiscussion" | "voteNow" | "warning"
@@ -47,7 +54,7 @@ export const makeTimeNotification: Record.Factory<TimeNotification> = Record(tim
 export type WorldUpdates = {
     startTimers: List<RecordOf<TimeNotification>>;
     endTimers: Set<TimerUUID>;
-    signals: List<Signal>;
+    signals: List<RecordOf<Signal>>;
 }
 const worldUpdateDefaults: WorldUpdates = {
     startTimers: List(),

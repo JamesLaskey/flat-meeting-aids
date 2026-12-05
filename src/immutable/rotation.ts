@@ -15,9 +15,8 @@ export namespace Rotation {
         current: ParticipantId;
         lastRotation: Temporal.Instant;
         schedule: Schedule | undefined;
-        signalActAs: ParticipantId | undefined;
-        onActiveSignal: Signal | undefined;
-        onInActiveSignal: Signal | undefined;
+        onActiveSignal: RecordOf<Signal> | undefined;
+        onInActiveSignal: RecordOf<Signal> | undefined;
     }
     const rotationDefaults: Rotation = {
         uuid: 'nouuidset',
@@ -26,7 +25,6 @@ export namespace Rotation {
         current: '',
         lastRotation: Temporal.Instant.fromEpochMilliseconds(100),
         schedule: undefined,
-        signalActAs: undefined,
         onActiveSignal: undefined,
         onInActiveSignal: undefined
     }
@@ -35,10 +33,9 @@ export namespace Rotation {
     export function createRotation(
         uuid: string = crypto.randomUUID(),
         members: List<ParticipantId>,
-        schedule: Schedule | undefined = undefined,
-        signalActAs: ParticipantId | undefined,
-        onActive: Signal | undefined = undefined,
-        onInActive: Signal | undefined = undefined,
+        schedule?: Schedule | undefined,
+        onActive?: RecordOf<Signal> | undefined,
+        onInActive?: RecordOf<Signal> | undefined,
     ): RecordOf<Rotation> {
         const upNext = members.first() ?? ''
         const current = members.last() ?? ''
@@ -49,7 +46,6 @@ export namespace Rotation {
             current: current,
             lastRotation: Temporal.Now.instant(),
             schedule: schedule,
-            signalActAs: signalActAs,
             onActiveSignal: onActive,
             onInActiveSignal: onInActive,
         })
@@ -58,8 +54,8 @@ export namespace Rotation {
     export function advance(rotation: RecordOf<Rotation>): UpdateFnResult<Rotation> {
         const worldUpdates = makeWorldUpdates({
             signals: List([
-                rotation.onInActiveSignal,
-                rotation.onActiveSignal,
+                rotation.onInActiveSignal?.update('args', a => a.set('active', rotation.current)),
+                rotation.onActiveSignal?.update('args', a => a.set('active', rotation.upNext)),
             ]).filter(s => s !== undefined)
         })
         const current = rotation.upNext
