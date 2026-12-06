@@ -1,5 +1,5 @@
 import { Temporal } from "@js-temporal/polyfill"
-import { List, Set, Record } from "immutable"
+import { List, Set, Record, type RecordOf, OrderedSet } from "immutable"
 import type { Voting } from "./voting"
 import type { ParticipantId } from "../participants"
 
@@ -38,14 +38,38 @@ export namespace Agenda {
     export const makeItem: Record.Factory<Item> = Record(itemDefaults) 
 
     interface Agenda {
+        uuid: string;
         currentItemIndex: number;
         desiredItems: List<Item>;
-        extraItems: List<Item>;
     }
     const agendaDefaults: Agenda = {
+        uuid: "nouuidset",
         currentItemIndex: 0,
         desiredItems: List(),
-        extraItems: List(),
     }
     export const makeAgenda: Record.Factory<Agenda> = Record(agendaDefaults)
+
+    export function createAgenda(
+        uuid: string = crypto.randomUUID(), 
+        items: Set<Item>, 
+        desiredDuration: Temporal.Duration,
+    ): RecordOf<Agenda> {
+        const itemsByPriority = items.groupBy(i => i.priority)
+        var includeItems: List<Item> = List()
+        var budgetLeft = desiredDuration
+        function addWhileBudgetRemains(items: OrderedSet<Item>) {
+            includeItems = includeItems.concat(items.takeWhile(i => {
+                budgetLeft = budgetLeft.subtract(i.expectedDuration)
+                return budgetLeft.sign >= 0
+            }))
+        }
+        addWhileBudgetRemains(itemsByPriority.get("mustInclude")?.sort((a, b) => b.upVotes.size - a.upVotes.size) ?? OrderedSet())
+        addWhileBudgetRemains(itemsByPriority.get("urgent")?.sort((a, b) => b.upVotes.size - a.upVotes.size) ?? OrderedSet())
+        addWhileBudgetRemains(itemsByPriority.get("normal")?.sort((a, b) => b.upVotes.size - a.upVotes.size) ?? OrderedSet())
+        addWhileBudgetRemains(itemsByPriority.get("ifTimeAvailable")?.sort((a, b) => b.upVotes.size - a.upVotes.size) ?? OrderedSet())
+        return makeAgenda({
+            uuid: uuid,
+            desiredItems: includeItems,
+        })
+    }
 }
