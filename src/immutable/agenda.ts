@@ -11,7 +11,7 @@ export namespace Agenda {
     type DecisionMethod = "consensus" | Voting.ElectionType
     type Priority = "mustInclude" | "urgent" | "normal" | "ifTimeAvailable"
 
-    interface Item {
+    type Item = {
         uuid: string,
         proposedOn: Temporal.Instant,
         proposedBy: string,
@@ -37,7 +37,7 @@ export namespace Agenda {
     }
     export const makeItem: Record.Factory<Item> = Record(itemDefaults) 
 
-    interface Agenda {
+    type Agenda = {
         uuid: string;
         currentItemIndex: number;
         desiredItems: List<Item>;
