@@ -72,6 +72,10 @@ const worldUpdateDefaults: WorldUpdates = {
 }
 export const makeWorldUpdates: Record.Factory<WorldUpdates> = Record(worldUpdateDefaults)
 
+export function noOpDelete<T extends WorldObject>(_: RecordOf<T>): RecordOf<WorldUpdates> {
+    return makeWorldUpdates()
+}
+
 export interface Broadcast {
     send(json: string): Error | undefined;
 }

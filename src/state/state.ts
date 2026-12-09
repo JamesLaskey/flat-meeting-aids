@@ -53,7 +53,7 @@ export function worldObjectDelete<T extends WorldObject>(
         throw new Error(`${actor} not allowed to call delete on ${obj.uuid}`)
     }
     args.push(actor)
-    const updates = deleteFn(...args)
+    const updates = deleteFn(obj, ...args)
     world.applyUpdate(updates)
     world.storage.delete(obj.uuid)
     world.broadcast.send(JSON.stringify({operation: "delete", id: obj.uuid}))

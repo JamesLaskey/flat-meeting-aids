@@ -1,7 +1,8 @@
 import { List, Record, type RecordOf } from 'immutable';
-import { makeWorldUpdates, type UpdateFnResult } from '../state/world';
+import { makeWorldUpdates, noOpDelete, type UpdateFnResult } from '../state/world';
 import type { Participant, ParticipantId } from '../participants';
 import { hash } from 'es-toolkit/util/hash';
+import { Commands } from '../state/commands';
 
 export namespace Voting {
     // This should not be shared from host to clients, whoever controls this can fake votes and uncover secret ballots
@@ -66,6 +67,25 @@ export namespace Voting {
             salter: salter,
         })
     }
+    Commands.registerCreateCommand(
+        createElection, 
+        "election_create", 
+        json => Array([
+            crypto.randomUUID(), 
+            json.type ?? "majority",
+            List(json.options),
+            json.areBallotsSecret ?? false,
+            new DefaultSalter(),
+        ]),
+        "elections",
+    )
+
+    Commands.registerDeleteCommand<Election>(
+        noOpDelete<Election>,
+        "election_delete",
+        _ => Array(),
+        "elections",
+    )
 
     export function castVote(
         election: RecordOf<Election>,
@@ -90,10 +110,27 @@ export namespace Voting {
         }
         return [election.update('ballots', (bl) => bl.push(ballot)), makeWorldUpdates()]
     }
+    Commands.registerUpdateCommand(
+        castVote,
+        "election_castVote",
+        json => Array([
+            crypto.randomUUID(),
+            List(json.selectionIds),
+        ]),
+        "elections",
+    )
 
     export function addOption(election: RecordOf<Election>, option: ElectionOption): UpdateFnResult<Election> {
         return [election.update('options', (ol) => ol.push(option)), makeWorldUpdates()]
     }
+    Commands.registerUpdateCommand(
+        addOption,
+        "election_addOption",
+        json => Array([
+            json.option
+        ]),
+        "elections"
+    )
 
     export function runElection(election: RecordOf<Election>): UpdateFnResult<Election> {
         if (election.type === "majority") {
@@ -108,4 +145,10 @@ export namespace Voting {
         }
         throw new Error(`${election.type} not implemented`)
     }
+    Commands.registerUpdateCommand(
+        runElection,
+        "election_runElection",
+        json => Array([]),
+        "elections"
+    )
 }
