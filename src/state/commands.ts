@@ -15,7 +15,7 @@ export namespace Commands {
     export function registerUpdateCommand<T extends WorldObject>(
         fn: UpdateFn<T>,
         commandName: string,
-        jsonToArgs: (json: string) => Array<any>,
+        jsonToArgs: (json: any) => Array<any>,
         stateKey: StateMapKey<T>,
     ) {
         registry.set(
@@ -26,7 +26,7 @@ export namespace Commands {
                 if (!initialObj) {
                     throw new Error(`${objectId} not found`)
                 }
-                const args = jsonToArgs(argsJSON)
+                const args = jsonToArgs(JSON.parse(argsJSON))
                 const result = worldObjectUpdate(world, actor, initialObj, fn, args);
                 (world.state as unknown as Record<typeof stateKey, Immutable.Map<string, RecordOf<T>>>)[stateKey] = 
                     objMap.set(objectId, result)
@@ -37,14 +37,14 @@ export namespace Commands {
     export function registerCreateCommand<T extends WorldObject>(
         fn: CreateFn<T>,
         commandName: string,
-        jsonToArgs: (json: string) => Array<any>,
+        jsonToArgs: (json: any) => Array<any>,
         stateKey: StateMapKey<T>,
     ) {
         registry.set(
             commandName,
             (world: World, actor: Participant, objectId: string, argsJSON: string) => {
                 const objMap = world.state[stateKey] as unknown as Immutable.Map<string, RecordOf<T>>
-                const args = jsonToArgs(argsJSON)
+                const args = jsonToArgs(JSON.parse(argsJSON))
                 const result = worldObjectCreate(world, actor, fn, args);
                 (world.state as unknown as Record<typeof stateKey, Immutable.Map<string, RecordOf<T>>>)[stateKey] = 
                     objMap.set(objectId, result)
@@ -53,9 +53,9 @@ export namespace Commands {
     }
 
     export function registerDeleteCommand<T extends WorldObject>(
-        fn: DeleteFn<T>,
+        fn: DeleteFn,
         commandName: string,
-        jsonToArgs: (json: string) => Array<any>,
+        jsonToArgs: (json: any) => Array<any>,
         stateKey: StateMapKey<T>,
     ) {
         registry.set(
@@ -66,7 +66,7 @@ export namespace Commands {
                 if (!obj) {
                     throw new Error(`${objectId} not found`)
                 }
-                const args = jsonToArgs(argsJSON)
+                const args = jsonToArgs(JSON.parse(argsJSON))
                 worldObjectDelete(world, actor, obj, fn, args);
                 (world.state as unknown as Record<typeof stateKey, Immutable.Map<string, RecordOf<T>>>)[stateKey] = 
                     objMap.delete(objectId)
