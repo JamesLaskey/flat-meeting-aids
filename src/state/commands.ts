@@ -1,11 +1,11 @@
 import type { RecordOf } from "immutable";
 import type { Participant } from "../participants";
-import { worldObjectUpdate, type UpdateFn } from "./state";
+import { worldObjectCreate, worldObjectDelete, worldObjectUpdate, type CreateFn, type DeleteFn, type UpdateFn } from "./state";
 import type { World, StateHolder, WorldObject } from "./world";
 import type Immutable from "immutable";
 
 export namespace Commands {
-    const registry = new Map<string, (world: World, actor: Participant, objectId: string, argsJSON: string) => string>()
+    const registry = new Map<string, (world: World, actor: Participant, objectId: string, argsJSON: string) => void>()
 
     type StateMapKey<T extends WorldObject> = {
         [K in keyof StateHolder]-?: [StateHolder[K]] extends [Immutable.Map<string, RecordOf<T>>] 
@@ -30,7 +30,46 @@ export namespace Commands {
                 const result = worldObjectUpdate(world, actor, initialObj, fn, args);
                 (world.state as unknown as Record<typeof stateKey, Immutable.Map<string, RecordOf<T>>>)[stateKey] = 
                     objMap.set(objectId, result)
-                return JSON.stringify(result.toJSON())
+            }
+        )
+    }
+
+    export function registerCreateCommand<T extends WorldObject>(
+        fn: CreateFn<T>,
+        commandName: string,
+        jsonToArgs: (json: string) => Array<any>,
+        stateKey: StateMapKey<T>,
+    ) {
+        registry.set(
+            commandName,
+            (world: World, actor: Participant, objectId: string, argsJSON: string) => {
+                const objMap = world.state[stateKey] as unknown as Immutable.Map<string, RecordOf<T>>
+                const args = jsonToArgs(argsJSON)
+                const result = worldObjectCreate(world, actor, fn, args);
+                (world.state as unknown as Record<typeof stateKey, Immutable.Map<string, RecordOf<T>>>)[stateKey] = 
+                    objMap.set(objectId, result)
+            }
+        )
+    }
+
+    export function registerDeleteCommand<T extends WorldObject>(
+        fn: DeleteFn<T>,
+        commandName: string,
+        jsonToArgs: (json: string) => Array<any>,
+        stateKey: StateMapKey<T>,
+    ) {
+        registry.set(
+            commandName,
+            (world: World, actor: Participant, objectId: string, argsJSON: string) => {
+                const objMap = world.state[stateKey] as unknown as Immutable.Map<string, RecordOf<T>>
+                const obj = objMap.get(objectId)
+                if (!obj) {
+                    throw new Error(`${objectId} not found`)
+                }
+                const args = jsonToArgs(argsJSON)
+                worldObjectDelete(world, actor, obj, fn, args);
+                (world.state as unknown as Record<typeof stateKey, Immutable.Map<string, RecordOf<T>>>)[stateKey] = 
+                    objMap.delete(objectId)
             }
         )
     }
@@ -48,10 +87,10 @@ export namespace Commands {
             throw new Error(`${payload.command} not registered`)
         }
         try {
+            commandFn(world, authenticatedAs, payload.actOnId, payload.args)
             return JSON.stringify({
                 result: "success",
                 id: payload.actOnId,
-                newObj: commandFn(world, authenticatedAs, payload.actOnId, payload.args)
             })
         } catch (e) {
             console.log(e)
