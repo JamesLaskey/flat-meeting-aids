@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { FakeAccessSystem, FakeBroadcast, FakePersistenceStore, FakeWorld } from './testhelpers'
-import { worldUpdate } from './state'
+import { worldObjectUpdate } from './state'
 import { createParticipant } from '../participants'
 import { Timekeeping } from '../immutable/timekeeping'
 import { Temporal } from '@js-temporal/polyfill'
@@ -24,7 +24,7 @@ test("update_startmeetingtimersuccess_allSideEffects", () => {
         List([makeTimeNotification({uuid: "uuid2"}), makeTimeNotification({uuid: "uuid3"})]),
     )
 
-    const result = worldUpdate(testWorld, alice, meetingTimerChain, Timekeeping.MeetingTimerChain.start)
+    const result = worldObjectUpdate(testWorld, alice, meetingTimerChain, Timekeeping.MeetingTimerChain.start)
     
     expect(isError(result)).toBe(false)
     const expectedResult = Timekeeping.MeetingTimerChain.factory({
@@ -63,7 +63,7 @@ test("update_addSecretBallot", () => {
         salter
     )
 
-    const result = worldUpdate(testWorld, alice, election, Voting.castVote, ["uuid100", List(["uuid11"])])
+    const result = worldObjectUpdate(testWorld, alice, election, Voting.castVote, ["uuid100", List(["uuid11"])])
     
     expect(isError(result)).toBe(false)
     const expectedResult = Voting.electionFactory({

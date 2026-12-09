@@ -1,6 +1,6 @@
 import type { RecordOf } from "immutable";
 import type { Participant } from "../participants";
-import { worldUpdate, type updateFn } from "./state";
+import { worldObjectUpdate, type updateFn } from "./state";
 import type { World, StateHolder, WorldObject } from "./world";
 import type Immutable from "immutable";
 
@@ -27,7 +27,7 @@ export namespace Commands {
                     throw new Error(`${objectId} not found`)
                 }
                 const args = jsonToArgs(argsJSON)
-                const result = worldUpdate(world, actor, initialObj, fn, args);
+                const result = worldObjectUpdate(world, actor, initialObj, fn, args);
                 (world.state as unknown as Record<typeof stateKey, Immutable.Map<string, RecordOf<T>>>)[stateKey] = 
                     objMap.set(objectId, result)
                 return JSON.stringify(result.toJSON())

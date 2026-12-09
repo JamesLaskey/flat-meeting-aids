@@ -4,12 +4,13 @@ import type { Participant } from "../participants"
 
 export type updateFn<T extends Object> = (i: RecordOf<T>, ...args: Array<any>) => UpdateFnResult<T>
 
-export function worldUpdate<T extends WorldObject>(
+export function worldObjectUpdate<T extends WorldObject>(
     world: World,
     actor: Participant,
     obj: RecordOf<T>,
     updateFn: updateFn<T>,
-    args: Array<any> = []): RecordOf<T> {
+    args: Array<any> = []): RecordOf<T> 
+{
     if (!world.access.check(actor, updateFn)) {
         throw new Error("${actor} not allowed to call ${updateFn}")
     }
