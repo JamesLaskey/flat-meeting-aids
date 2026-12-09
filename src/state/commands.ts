@@ -1,6 +1,6 @@
 import type { RecordOf } from "immutable";
 import type { Participant } from "../participants";
-import { worldObjectUpdate, type updateFn } from "./state";
+import { worldObjectUpdate, type UpdateFn } from "./state";
 import type { World, StateHolder, WorldObject } from "./world";
 import type Immutable from "immutable";
 
@@ -13,7 +13,7 @@ export namespace Commands {
             : never;
     }[keyof StateHolder]
     export function registerUpdateCommand<T extends WorldObject>(
-        fn: updateFn<T>,
+        fn: UpdateFn<T>,
         commandName: string,
         jsonToArgs: (json: string) => Array<any>,
         stateKey: StateMapKey<T>,

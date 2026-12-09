@@ -73,7 +73,7 @@ const worldUpdateDefaults: WorldUpdates = {
 export const makeWorldUpdates: Record.Factory<WorldUpdates> = Record(worldUpdateDefaults)
 
 export interface Broadcast {
-    send(key: string, json: string): Error | undefined;
+    send(json: string): Error | undefined;
 }
 
 export interface Logger {
