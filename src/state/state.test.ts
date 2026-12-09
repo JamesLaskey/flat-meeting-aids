@@ -36,7 +36,7 @@ test("update_startmeetingtimersuccess_allSideEffects", () => {
         runningBudget: Temporal.Duration.from({minutes: 44}),
     })
     expect(result).toEqual(expectedResult)
-    expect(fakeBroadcast.broadcast).toEqual(["uuid100", JSON.stringify(expectedResult.toJSON())])
+    expect(fakeBroadcast.broadcast).toEqual(JSON.stringify({operation: "update", id: "uuid100", obj: expectedResult}))
     expect(fakePersist.saved).toEqual(["uuid100", JSON.stringify(expectedResult.toJSON())])
 })
 
@@ -85,6 +85,6 @@ test("update_addSecretBallot", () => {
         salter: salter,
     })
     expect(result).toEqual(expectedResult)
-    expect(fakeBroadcast.broadcast).toEqual(["uuid1", JSON.stringify(expectedResult.toJSON())])
+    expect(fakeBroadcast.broadcast).toEqual(JSON.stringify({operation: "update", id: "uuid1", obj: expectedResult}))
     expect(fakePersist.saved).toEqual(["uuid1", JSON.stringify(expectedResult.toJSON())])
 })

@@ -1,4 +1,4 @@
-import type { RecordOf } from 'immutable';
+import { type RecordOf, Map } from 'immutable';
 import type { AccessSystem, Capability } from '../access';
 import type { Broadcast, Logger, StateHolder, World, WorldUpdates } from './world'
 import type { Participant, Role } from '../participants';
@@ -44,11 +44,15 @@ export class FakeAccessSystem implements AccessSystem {
     }
 }
 
-export class FakePersistenceStore implements PersistenceStore {
+export class FakePersistenceStore implements PersistenceStore { 
     saved = ["", ""]
+    deleted = ""
     save(id: string, json: string): Error | undefined {
         this.saved = [id, json]
         return undefined
+    }
+    delete(id: string): void {
+        this.deleted = id
     }
     createFromId(id: string): object | Error {
         throw new Error('Method not implemented.');
@@ -56,9 +60,9 @@ export class FakePersistenceStore implements PersistenceStore {
 }
 
 export class FakeBroadcast implements Broadcast {
-    broadcast = ["", ""]
-    send(key: string, json: string): Error | undefined {
-        this.broadcast = [key, json]
+    broadcast = ""
+    send(json: string): Error | undefined {
+        this.broadcast = json
         return undefined
     }
 }
@@ -70,8 +74,8 @@ export class FakeWorld implements World {
         this.broadcast = fakeBroadcast
     }
     state: StateHolder = {
-        timers: new Map(),
-        elections: new Map(),
+        timers: Map(),
+        elections: Map(),
     };
     access: FakeAccessSystem
     storage: FakePersistenceStore
