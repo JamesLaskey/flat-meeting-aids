@@ -2,17 +2,17 @@ import type { Participant, ParticipantId, Role } from "../immutable/participants
 
 export interface AccessSystem {
     addParticipant(p: Participant): void
-    check(p: Participant, requestFn: any): Boolean
+    check(p: Participant, requestFn: any): boolean
     requiredCap(requestFn: any): Capability | undefined
-    registerCapability(capName: string, fns: Set<any>): Boolean
+    registerCapability(capName: string, fns: Set<any>): boolean
     getCapabilities(p: Participant): Array<CapabilityId>
-    giveCapability(p: Participant, capName: string): Boolean
-    retractCapability(p: Participant, capName: string): Boolean
-    registerRole(r: Role, caps: Set<CapabilityId>): Boolean
+    giveCapability(p: Participant, capName: string): boolean
+    retractCapability(p: Participant, capName: string): boolean
+    registerRole(r: Role, caps: Set<CapabilityId>): boolean
     rolesToCapabilities(r: Role): Set<CapabilityId>
     getRoles(p: Participant): Array<Role>
-    giveRole(p: Participant, r: Role): Boolean
-    retractRole(p: Participant, r: Role): Boolean
+    giveRole(p: Participant, r: Role): boolean
+    retractRole(p: Participant, r: Role): boolean
 }
 
 type FunctionKey = string
@@ -30,7 +30,7 @@ export class InMemAccess implements AccessSystem {
         this.participantAccessDB.getOrInsert(p.id, new Set())
     } 
 
-    check(p: Participant, requestFn: FunctionKey): Boolean {
+    check(p: Participant, requestFn: FunctionKey): boolean {
         const participantCaps = this.participantAccessDB.get(p.id)
         if (!participantCaps || participantCaps.size === 0) {
             console.log("participant not registered")
@@ -51,7 +51,7 @@ export class InMemAccess implements AccessSystem {
         })
     }
 
-    registerCapability(capName: string, fns: Set<FunctionKey>): Boolean {
+    registerCapability(capName: string, fns: Set<FunctionKey>): boolean {
         if (this.capabilitiesDB.has(capName)) {
             return false
         }
@@ -63,7 +63,7 @@ export class InMemAccess implements AccessSystem {
         return true
     }
 
-    giveCapability(p: Participant, capName: string): Boolean {
+    giveCapability(p: Participant, capName: string): boolean {
         const cap = this.capabilitiesDB.get(capName)
         if (!cap) {
             return false
@@ -72,7 +72,7 @@ export class InMemAccess implements AccessSystem {
         return true
     }
 
-    retractCapability(p: Participant, capName: string): Boolean {
+    retractCapability(p: Participant, capName: string): boolean {
         const cap = this.capabilitiesDB.get(capName)
         if (!cap) {
             return false
@@ -86,7 +86,7 @@ export class InMemAccess implements AccessSystem {
         return true
     }
 
-    registerRole(r: Role, caps: Set<CapabilityId>): Boolean {
+    registerRole(r: Role, caps: Set<CapabilityId>): boolean {
         this.rolesDB.set(r, caps)
         return true
     }
@@ -95,7 +95,7 @@ export class InMemAccess implements AccessSystem {
         return this.rolesDB.get(r) ?? new Set()
     }
 
-    giveRole(p: Participant, r: Role): Boolean {
+    giveRole(p: Participant, r: Role): boolean {
         var failures = false
         this.rolesToCapabilities(r).keys().forEach((capId: CapabilityId) => {
             failures || this.giveCapability(p, capId)
@@ -104,7 +104,7 @@ export class InMemAccess implements AccessSystem {
         return failures
     }
 
-    retractRole(p: Participant, r: Role): Boolean {
+    retractRole(p: Participant, r: Role): boolean {
         const pRoles = this.participantRolesDB.get(p.id) ?? new Set()
         pRoles.delete(r)
         const capsFromOtherRoles = pRoles.keys().flatMap<CapabilityId>((role: Role) => {

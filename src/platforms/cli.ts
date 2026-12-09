@@ -1,7 +1,7 @@
 import { type RecordOf, List, Map } from "immutable";
 import { InMemAccess, type AccessSystem } from "../state/access";
 import { FileStorage, type PersistenceStore } from "../state/backup";
-import { type Broadcast, type Logger, type StateContainer, type World, type WorldUpdates } from "../state/world";
+import { AccessObserver, BroadcastObserver, LoggerObserver, StorageObserver, type Broadcast, type Logger, type StateContainer, type World, type WorldUpdateObserver, type WorldUpdates } from "../state/world";
 import '../immutable/voting'
 import { $ } from "bun";
 import { Commands } from "../state/commands";
@@ -14,7 +14,7 @@ class TermBroadcast implements Broadcast {
     constructor(childProc: Bun.Subprocess) {
         this.childProc = childProc
     }
-    send(json: string): void {
+    async send(json: string): Promise<void> {
         this.childProc.send(json)
     }
 }
@@ -26,15 +26,22 @@ class TerminalLogger implements Logger {
 }
 
 const defaultPersistenceFile = "src/platforms/filebackup.json"
-class CliWorld implements World {
+class HostCliWorld implements World {
     constructor(childProc: Bun.Subprocess) {
         this.broadcast = new TermBroadcast(childProc)
+        this.observers = [
+            new AccessObserver(this.access),
+            new LoggerObserver(this.logger),
+            new StorageObserver(this.storage),
+            new BroadcastObserver(this.broadcast),
+        ]
     }
     state: Map<string, StateContainer<any>> = Map()
-    access: AccessSystem = new InMemAccess();
     storage: PersistenceStore = new FileStorage(defaultPersistenceFile);
+    access: AccessSystem = new InMemAccess();
     broadcast: TermBroadcast;
     logger: TerminalLogger = new TerminalLogger;
+    observers: WorldUpdateObserver[];
 
     serializers = List([Voting.serializer])
     async setUp(): Promise<void> {
@@ -45,6 +52,24 @@ class CliWorld implements World {
         for (const t of updates.startTimers) {
             $`sleep ${t.duration.total("seconds")}; echo ${t.result}`
         }
+    }
+}
+
+class ClientCliWorld implements World {
+    constructor() {
+        const rejectAllAccess = new InMemAccess()
+        rejectAllAccess.check = (p: Participant, requestFn: string): boolean => {
+            console.log("Clients shouldn't be receiving traffic")
+            return false
+        }
+        this.observers = [
+            new AccessObserver(rejectAllAccess)
+        ]
+    }
+    state: Map<string, StateContainer<any>> = Map()
+    observers: WorldUpdateObserver[];
+    applyUpdate(updates: RecordOf<WorldUpdates>): void {
+        throw new Error("Method not implemented.");
     }
 }
 
@@ -74,7 +99,7 @@ async function main() {
         const prompt = "> ";
         process.stdout.write(prompt);
 
-        const world = new CliWorld(childProc)
+        const world = new HostCliWorld(childProc)
         await world.setUp()
         const adminActor = createParticipant("admin")
         world.access.check = (p: Participant, request: any) => {

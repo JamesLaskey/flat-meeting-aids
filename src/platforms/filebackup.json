@@ -1,1 +1,1 @@
-{"flatMeetingAidKeys":"{}"}
+{"flatMeetingAidKeys":"{\"4f4ddf6e-e45c-4e92-8cb4-bcf1bdf27da3\":\"elections\"}","4f4ddf6e-e45c-4e92-8cb4-bcf1bdf27da3":"{\"uuid\":\"4f4ddf6e-e45c-4e92-8cb4-bcf1bdf27da3\",\"stateKey\":\"elections\",\"ballots\":[],\"options\":[],\"status\":\"open\",\"areBallotsSecret\":false,\"type\":\"majority\",\"salter\":{\"salt\":\"43b8479c-bec1-4755-ae44-930e68ac91a6\"}}"}

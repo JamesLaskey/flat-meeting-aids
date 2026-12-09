@@ -13,15 +13,15 @@ export async function worldObjectUpdate<T extends WorldObject>(
     updateFn: UpdateFn<T>,
     args: Array<any> = []
 ): Promise<RecordOf<T>> {
-    if (!world.access.check(actor, updateFn)) {
+    const onRequestFalse = world.observers.map(o => o.onRequest(updateFn, actor)).find(b => b === false)
+    if (onRequestFalse) {
         throw new Error(`${actor} not allowed to call ${updateFn}`)
     }
     args.push(actor)
     const [resultObj, updates] = updateFn(obj, ...args)
     world.applyUpdate(updates)
     const json = JSON.stringify(resultObj.toJSON())
-    await world.storage.save(resultObj.uuid, resultObj.stateKey, json)
-    world.broadcast.send(JSON.stringify({operation: "update", id: resultObj.uuid, obj: resultObj}))
+    await Promise.all(world.observers.map(o => o.onUpdate(resultObj, json)))
     return resultObj
 }
 
@@ -31,14 +31,14 @@ export async function worldObjectCreate<T extends WorldObject>(
     createFn: CreateFn<T>,
     args: Array<any> = [],
 ): Promise<RecordOf<T>> {
-    if (!world.access.check(actor, createFn)) {
-        throw new Error(`${actor} not allowed to call create`)
+    const onRequestFalse = world.observers.map(o => o.onRequest(createFn, actor)).find(b => b === false)
+    if (onRequestFalse) {
+        throw new Error(`${actor} not allowed to call ${createFn}`)
     }
     args.push(actor)
     const resultObj = createFn(...args)
     const json = JSON.stringify(resultObj.toJSON())
-    await world.storage.save(resultObj.uuid, resultObj.stateKey, json)
-    world.broadcast.send(JSON.stringify({operation: "create", id: resultObj.uuid, obj: resultObj}))
+    await Promise.all(world.observers.map(o => o.onCreate(resultObj, json)))
     return resultObj
 }
 
@@ -49,12 +49,12 @@ export async function worldObjectDelete<T extends WorldObject>(
     deleteFn: DeleteFn,
     args: Array<any> = [],
 ): Promise<void> {
-    if (!world.access.check(actor, deleteFn)) {
-        throw new Error(`${actor} not allowed to call delete on ${obj.uuid}`)
+    const onRequestFalse = world.observers.map(o => o.onRequest(deleteFn, actor)).find(b => b === false)
+    if (onRequestFalse) {
+        throw new Error(`${actor} not allowed to call ${deleteFn}`)
     }
     args.push(actor)
     const updates = deleteFn(obj, ...args)
     world.applyUpdate(updates)
-    await world.storage.delete(obj.uuid)
-    world.broadcast.send(JSON.stringify({operation: "delete", id: obj.uuid}))
+    await Promise.all(world.observers.map(o => o.onDelete(obj)))
 }
