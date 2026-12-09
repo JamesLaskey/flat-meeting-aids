@@ -5,7 +5,7 @@ import type { World, StateHolder, WorldObject } from "./world";
 import type Immutable from "immutable";
 
 export namespace Commands {
-    const registry = new Map<string, (world: World, actor: Participant, objectId: string, argsJSON: string) => void>()
+    let registry = new Map<string, (world: World, actor: Participant, objectId: string, argsJSON: string) => void>()
 
     type StateMapKey<T extends WorldObject> = {
         [K in keyof StateHolder]-?: [StateHolder[K]] extends [Immutable.Map<string, RecordOf<T>>] 
@@ -74,7 +74,7 @@ export namespace Commands {
         )
     }
 
-    type Payload = {
+    export type Payload = {
         command: string;
         actOnId: string;
         args: string;
