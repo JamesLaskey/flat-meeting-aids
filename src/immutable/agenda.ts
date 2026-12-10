@@ -37,13 +37,15 @@ export namespace Agenda {
     }
     export const makeItem: Record.Factory<Item> = Record(itemDefaults) 
 
-    type Agenda = {
+    export type Agenda = {
         uuid: string;
+        stateKey: string;
         currentItemIndex: number;
         desiredItems: List<Item>;
     }
     const agendaDefaults: Agenda = {
         uuid: "nouuidset",
+        stateKey: "agendas",
         currentItemIndex: 0,
         desiredItems: List(),
     }

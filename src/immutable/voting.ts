@@ -34,6 +34,7 @@ export namespace Voting {
     type ElectionStatus = "open" | List<ElectionOption>
     export type Election = {
         uuid: string;
+        stateKey: string;
         ballots: List<Ballot>;
         options: List<ElectionOption>;
         status: ElectionStatus;
@@ -43,6 +44,7 @@ export namespace Voting {
     }
     const electionDefaults: Election = {
         uuid: 'nouuidset',
+        stateKey: 'elections',
         ballots: List(),
         options: List(),
         status: "open",

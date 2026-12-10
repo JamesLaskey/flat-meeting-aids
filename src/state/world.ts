@@ -2,16 +2,21 @@ import { Temporal } from "@js-temporal/polyfill";
 import { Map, type RecordOf } from "immutable";
 import { Record, List, Set } from 'immutable';
 import type { AccessSystem } from "../access";
-import type { PersistenceStore } from "../backup";
+import type { PersistenceStore } from "./backup";
 import type { Voting } from "../immutable/voting";
 import type { ParticipantId } from "../participants";
+import type { Timekeeping } from "../immutable/timekeeping";
+import type { Discussion } from "../immutable/discussion";
+import type { Rotation } from "../immutable/rotation";
+import type { Agenda } from "../immutable/agenda";
 
 export type UpdateFnResult<T extends Object> = [RecordOf<T>, RecordOf<WorldUpdates>] 
 export function updateResultAsResult<T extends Object>(res: UpdateFnResult<T>): [RecordOf<T>, RecordOf<WorldUpdates>] {
     return res as [RecordOf<T>, RecordOf<WorldUpdates>]
 }
 export interface WorldObject {
-    uuid: string
+    uuid: string;
+    stateKey: string;
 }
 
 export interface Signal {
@@ -46,12 +51,14 @@ export const makeNotificationResult: Record.Factory<NotificationResult> = Record
 
 export type TimeNotification = {
     uuid: TimerUUID;
+    stateKey: string;
     start: Temporal.Instant | undefined;
     duration: Temporal.Duration;
     result: NotificationResult;
 }
 const timeNotificationDefaults: TimeNotification = {
     uuid: "nouuidset",
+    stateKey: "timers",
     start: undefined,
     duration: Temporal.Duration.from({minutes: 1}),
     result: notificationResultDefaults
@@ -85,12 +92,25 @@ export interface Logger {
 }
 
 export interface StateHolder {
+    agendas: Map<string, RecordOf<Agenda.Agenda>>
+    rotations: Map<string, RecordOf<Rotation.Rotation>>
+    meetingChains: Map<string, RecordOf<Timekeeping.Meeting.TimerChain>>;
+    discussions: Map<string, RecordOf<Discussion.DiscussionQueue>>;
     timers: Map<string, RecordOf<TimeNotification>>;
     elections: Map<string, RecordOf<Voting.Election>>;
 }
+const stateHolderDefaults: StateHolder = {
+    agendas: Map(),
+    rotations: Map(),
+    meetingChains: Map(),
+    discussions: Map(),
+    timers: Map(),
+    elections: Map(),
+}
+export const stateHolderFactory: Record.Factory<StateHolder> = Record(stateHolderDefaults)
 
 export interface World {
-    state: StateHolder;
+    state: RecordOf<StateHolder>;
     access: AccessSystem;
     storage: PersistenceStore;
     broadcast: Broadcast;

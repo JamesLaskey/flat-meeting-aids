@@ -6,6 +6,7 @@ import { Temporal } from '@js-temporal/polyfill';
 export namespace Rotation { 
     export type Rotation = {
         uuid: string;
+        stateKey: string;
         members: List<ParticipantId>;
         upNext: ParticipantId;
         current: ParticipantId;
@@ -16,6 +17,7 @@ export namespace Rotation {
     }
     const rotationDefaults: Rotation = {
         uuid: 'nouuidset',
+        stateKey: 'rotations',
         members: List(),
         upNext: '',
         current: '',

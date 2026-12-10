@@ -28,8 +28,7 @@ export namespace Commands {
                 }
                 const args = jsonToArgs(JSON.parse(argsJSON))
                 const result = worldObjectUpdate(world, actor, initialObj, fn, args);
-                (world.state as unknown as Record<typeof stateKey, Immutable.Map<string, RecordOf<T>>>)[stateKey] = 
-                    objMap.set(objectId, result)
+                world.state = world.state.update(stateKey, m => m.set(objectId, result))
                 return objectId
             }
         )
@@ -46,9 +45,7 @@ export namespace Commands {
             (world: World, actor: Participant, objectId: string, argsJSON: string) => {
                 const args = jsonToArgs(JSON.parse(argsJSON))
                 const result = worldObjectCreate(world, actor, fn, args);
-                const objMap = world.state[stateKey] as unknown as Immutable.Map<string, RecordOf<T>>
-                (world.state as unknown as Record<typeof stateKey, Immutable.Map<string, RecordOf<T>>>)[stateKey] = 
-                    objMap.set(result.uuid, result)
+                world.state = world.state.update(stateKey, m => m.set(result.uuid, result))
                 return result.uuid
             }
         )
@@ -70,8 +67,7 @@ export namespace Commands {
                 }
                 const args = jsonToArgs(JSON.parse(argsJSON))
                 worldObjectDelete(world, actor, obj, fn, args);
-                (world.state as unknown as Record<typeof stateKey, Immutable.Map<string, RecordOf<T>>>)[stateKey] = 
-                    objMap.delete(objectId)
+                world.state = world.state.update(stateKey, m => m.delete(objectId))
                 return objectId
             }
         )

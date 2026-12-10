@@ -4,33 +4,35 @@ import { makeWorldUpdates, type TimeNotification, type UpdateFnResult } from '..
 import { isError } from 'es-toolkit';
 
 export namespace Timekeeping {
-    type MeetingTimerChain = {
-        uuid: string
-        notifications: List<RecordOf<TimeNotification>>;
-        itemTimers: List<RecordOf<TimeNotification>>;
-        currentItemTimer: RecordOf<TimeNotification> | undefined;
-        intendedDuration: Temporal.Duration;
-        runningBudget: Temporal.Duration;
-    }
-    const meetingTimerChainDefaults: MeetingTimerChain = {
-        uuid: "nouuidset",
-        notifications: List(),
-        itemTimers: List(),
-        currentItemTimer: undefined,
-        intendedDuration: Temporal.Duration.from({ minutes: 60 }),
-        runningBudget: Temporal.Duration.from({ minutes: 60 })
-    }
-    type MeetingChainUpdateResult = UpdateFnResult<MeetingTimerChain>
+    export namespace Meeting {
+        export type TimerChain = {
+            uuid: string;
+            stateKey: string;
+            notifications: List<RecordOf<TimeNotification>>;
+            itemTimers: List<RecordOf<TimeNotification>>;
+            currentItemTimer: RecordOf<TimeNotification> | undefined;
+            intendedDuration: Temporal.Duration;
+            runningBudget: Temporal.Duration;
+        }
+        const meetingTimerChainDefaults: TimerChain = {
+            uuid: "nouuidset",
+            stateKey: 'meetingChains',
+            notifications: List(),
+            itemTimers: List(),
+            currentItemTimer: undefined,
+            intendedDuration: Temporal.Duration.from({ minutes: 60 }),
+            runningBudget: Temporal.Duration.from({ minutes: 60 })
+        }
+        type MeetingChainUpdateResult = UpdateFnResult<TimerChain>
 
-    export namespace MeetingTimerChain {
-        export const factory: Record.Factory<MeetingTimerChain> = Record(meetingTimerChainDefaults)
+        export const factory: Record.Factory<TimerChain> = Record(meetingTimerChainDefaults)
 
         export function create(
             uuid: string = crypto.randomUUID(),
             intendedDuration: Temporal.Duration,
             timers: List<RecordOf<TimeNotification>>,
             notifications?: List<RecordOf<TimeNotification>>,
-        ): RecordOf<MeetingTimerChain> {
+        ): RecordOf<TimerChain> {
             const itemTotalDuration = timers.reduce((acc: Temporal.Duration, item: RecordOf<TimeNotification>) => {
                 return acc.add(item.duration)
             }, new Temporal.Duration())
@@ -44,7 +46,7 @@ export namespace Timekeeping {
             })
         }
 
-        export function advance(chain: RecordOf<MeetingTimerChain>): MeetingChainUpdateResult {
+        export function advance(chain: RecordOf<TimerChain>): MeetingChainUpdateResult {
             var result = chain
             var updates = makeWorldUpdates()
             const currentTimer = result.currentItemTimer
@@ -68,7 +70,7 @@ export namespace Timekeeping {
             return [result, updates]
         }
 
-        export function start(chain: RecordOf<MeetingTimerChain>): MeetingChainUpdateResult {
+        export function start(chain: RecordOf<TimerChain>): MeetingChainUpdateResult {
             const result = advance(chain)
             if (isError(result)) {
                 return result

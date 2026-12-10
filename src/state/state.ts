@@ -20,7 +20,7 @@ export function worldObjectUpdate<T extends WorldObject>(
     const [resultObj, updates] = updateFn(obj, ...args)
     world.applyUpdate(updates)
     const json = JSON.stringify(resultObj.toJSON())
-    world.storage.save(resultObj.uuid, json)
+    world.storage.save(resultObj.uuid, resultObj.stateKey, json)
     world.broadcast.send(JSON.stringify({operation: "update", id: resultObj.uuid, obj: resultObj}))
     return resultObj
 }
@@ -37,7 +37,7 @@ export function worldObjectCreate<T extends WorldObject>(
     args.push(actor)
     const resultObj = createFn(...args)
     const json = JSON.stringify(resultObj.toJSON())
-    world.storage.save(resultObj.uuid, json)
+    world.storage.save(resultObj.uuid, resultObj.stateKey, json)
     world.broadcast.send(JSON.stringify({operation: "create", id: resultObj.uuid, obj: resultObj}))
     return resultObj
 }

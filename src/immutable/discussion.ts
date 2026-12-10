@@ -3,7 +3,7 @@ import type { Participant, ParticipantId } from '../participants';
 import { List, Map, Record, type RecordOf } from 'immutable';
 import { makeWorldUpdates, type UpdateFnResult } from '../state/world';
 
-namespace Discussion {
+export namespace Discussion {
     type SpeakerMetadata = {
         timeSpentTalking: Temporal.Duration;
         timesJoined: number;
@@ -31,12 +31,14 @@ namespace Discussion {
     }
     export type DiscussionQueue = {
         uuid: string;
+        stateKey: string;
         allParticipants: Map<ParticipantId, SpeakerMetadata>;
         topics: List<RecordOf<Topic>>;
         speaker?: { speaker: ParticipantId, startTime: Temporal.Instant };
     }
     const discussionQueueDefaults: DiscussionQueue = {
         uuid: 'nouuidset',
+        stateKey: 'discussions',
         allParticipants: Map(),
         topics: List(),
     }

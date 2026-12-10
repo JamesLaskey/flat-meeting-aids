@@ -17,17 +17,17 @@ test("update_startmeetingtimersuccess_allSideEffects", () => {
     const fakeBroadcast = new FakeBroadcast()
     const testWorld = new FakeWorld(fakeAccess, fakePersist, fakeBroadcast)
     const alice = createParticipant("Alice", [])
-    const meetingTimerChain = Timekeeping.MeetingTimerChain.create(
+    const meetingTimerChain = Timekeeping.Meeting.create(
         "uuid100",
         Temporal.Duration.from({minutes: 45}),
         List([makeTimeNotification({uuid: "uuid1"})]),
         List([makeTimeNotification({uuid: "uuid2"}), makeTimeNotification({uuid: "uuid3"})]),
     )
 
-    const result = worldObjectUpdate(testWorld, alice, meetingTimerChain, Timekeeping.MeetingTimerChain.start)
+    const result = worldObjectUpdate(testWorld, alice, meetingTimerChain, Timekeeping.Meeting.start)
     
     expect(isError(result)).toBe(false)
-    const expectedResult = Timekeeping.MeetingTimerChain.factory({
+    const expectedResult = Timekeeping.Meeting.factory({
         uuid: "uuid100",
         notifications: List([makeTimeNotification({uuid: "uuid2", start: now}), makeTimeNotification({uuid: "uuid3", start: now})]),
         itemTimers: List([makeTimeNotification({uuid: "uuid1"})]),
