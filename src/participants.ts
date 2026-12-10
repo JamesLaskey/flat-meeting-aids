@@ -9,7 +9,7 @@ export interface Participant {
     displayName: string,
 }
 
-export function createParticipant(name: string, roles: Array<Role>): Participant {
+export function createParticipant(name: string, roles: Array<Role> = []): Participant {
     const p = {
         id: crypto.randomUUID(),
         displayName: name,

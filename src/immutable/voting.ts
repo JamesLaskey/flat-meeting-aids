@@ -10,7 +10,7 @@ export namespace Voting {
     export interface Salter {
         getSalt(): string
     }
-    class DefaultSalter implements Salter {
+    export class DefaultSalter implements Salter {
         salt: string
         constructor() {
             this.salt = crypto.randomUUID()

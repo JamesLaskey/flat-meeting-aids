@@ -54,6 +54,20 @@ export class BrowserPersistenceStore implements PersistenceStore {
     }
 }
 
+export class FileStorage implements PersistenceStore {
+    file: Bun.BunFile
+    constructor (fileName: string) {
+        this.file = Bun.file(fileName)
+    }
+    save(id: string, stateKey: string, json: string): void {
+    }
+    delete(id: string): void {
+    }
+    restore(): StateHolder {
+        return stateHolderFactory()
+    }
+}
+
 function stateHolderFromMap(keys: Map<string, string>, getJSON: (id: string) => string | null): StateHolder {
     var timers: Map<string, RecordOf<TimeNotification>> = Map()
     timers = timers.asMutable()

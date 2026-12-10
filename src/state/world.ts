@@ -84,7 +84,7 @@ export function noOpDelete<T extends WorldObject>(_: RecordOf<T>): RecordOf<Worl
 }
 
 export interface Broadcast {
-    send(json: string): Error | undefined;
+    send(json: string): void;
 }
 
 export interface Logger {
