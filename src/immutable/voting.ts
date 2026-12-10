@@ -70,13 +70,13 @@ export namespace Voting {
     Commands.registerCreateCommand(
         createElection, 
         "election_create", 
-        json => Array([
+        json => [
             crypto.randomUUID(), 
             json.type ?? "majority",
             List(json.options),
             json.areBallotsSecret ?? false,
             new DefaultSalter(),
-        ]),
+        ],
         "elections",
     )
 
@@ -113,10 +113,10 @@ export namespace Voting {
     Commands.registerUpdateCommand(
         castVote,
         "election_castVote",
-        json => Array([
+        json => [
             crypto.randomUUID(),
             List(json.selectionIds),
-        ]),
+        ],
         "elections",
     )
 
@@ -126,9 +126,9 @@ export namespace Voting {
     Commands.registerUpdateCommand(
         addOption,
         "election_addOption",
-        json => Array([
+        json => [
             json.option
-        ]),
+        ],
         "elections"
     )
 
@@ -148,7 +148,7 @@ export namespace Voting {
     Commands.registerUpdateCommand(
         runElection,
         "election_runElection",
-        json => Array([]),
+        json => Array(),
         "elections"
     )
 }

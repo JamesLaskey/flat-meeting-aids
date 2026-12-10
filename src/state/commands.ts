@@ -5,7 +5,7 @@ import type { World, StateHolder, WorldObject } from "./world";
 import type Immutable from "immutable";
 
 export namespace Commands {
-    let registry = new Map<string, (world: World, actor: Participant, objectId: string, argsJSON: string) => void>()
+    let registry = new Map<string, (world: World, actor: Participant, objectId: string, argsJSON: string) => string>()
 
     type StateMapKey<T extends WorldObject> = {
         [K in keyof StateHolder]-?: [StateHolder[K]] extends [Immutable.Map<string, RecordOf<T>>] 
@@ -30,6 +30,7 @@ export namespace Commands {
                 const result = worldObjectUpdate(world, actor, initialObj, fn, args);
                 (world.state as unknown as Record<typeof stateKey, Immutable.Map<string, RecordOf<T>>>)[stateKey] = 
                     objMap.set(objectId, result)
+                return objectId
             }
         )
     }
@@ -43,11 +44,12 @@ export namespace Commands {
         registry.set(
             commandName,
             (world: World, actor: Participant, objectId: string, argsJSON: string) => {
-                const objMap = world.state[stateKey] as unknown as Immutable.Map<string, RecordOf<T>>
                 const args = jsonToArgs(JSON.parse(argsJSON))
                 const result = worldObjectCreate(world, actor, fn, args);
+                const objMap = world.state[stateKey] as unknown as Immutable.Map<string, RecordOf<T>>
                 (world.state as unknown as Record<typeof stateKey, Immutable.Map<string, RecordOf<T>>>)[stateKey] = 
-                    objMap.set(objectId, result)
+                    objMap.set(result.uuid, result)
+                return result.uuid
             }
         )
     }
@@ -70,6 +72,7 @@ export namespace Commands {
                 worldObjectDelete(world, actor, obj, fn, args);
                 (world.state as unknown as Record<typeof stateKey, Immutable.Map<string, RecordOf<T>>>)[stateKey] = 
                     objMap.delete(objectId)
+                return objectId
             }
         )
     }
@@ -86,11 +89,14 @@ export namespace Commands {
         if (!commandFn) {
             throw new Error(`${payload.command} not registered`)
         }
+        if (payload.args === '') {
+            payload.args = "{}"
+        }
         try {
-            commandFn(world, authenticatedAs, payload.actOnId, payload.args)
+            const id = commandFn(world, authenticatedAs, payload.actOnId, payload.args)
             return JSON.stringify({
                 result: "success",
-                id: payload.actOnId,
+                id: id,
             })
         } catch (e) {
             console.log(e)
