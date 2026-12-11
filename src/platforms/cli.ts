@@ -28,7 +28,7 @@ class CliWorld implements World {
     logger: TerminalLogger = new TerminalLogger;
 
     async setUp(): Promise<void> {
-        this.state = this.storage.restore()
+        this.state = await this.storage.restore()
     }
 
     applyUpdate(updates: RecordOf<WorldUpdates>): void {
@@ -38,8 +38,9 @@ class CliWorld implements World {
     }
 }
 
-function routeCli(args: {command?: string, actOn?: string, argsJSON?: string}) {
+async function routeCli(args: {command?: string, actOn?: string, argsJSON?: string}) {
     const world = new CliWorld()
+    await world.setUp()
     const adminActor = createParticipant("admin")
     world.access.check = (p: Participant, request: any) => {
         return true
@@ -54,7 +55,7 @@ function routeCli(args: {command?: string, actOn?: string, argsJSON?: string}) {
             actOnId: args.actOn ?? "",
             args: args.argsJSON ?? "",
         }
-        console.log(Commands.execute(world, adminActor, JSON.stringify(payload)))
+        console.log(await Commands.execute(world, adminActor, JSON.stringify(payload)))
     } catch (e) {
         console.log(e)
     }
