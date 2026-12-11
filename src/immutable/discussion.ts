@@ -42,7 +42,7 @@ export namespace Discussion {
         allParticipants: Map(),
         topics: List(),
     }
-    const makeDiscussionQueue: Record.Factory<DiscussionQueue> = Record(discussionQueueDefaults)
+    export const makeDiscussionQueue: Record.Factory<DiscussionQueue> = Record(discussionQueueDefaults)
 
     function raiseTopic(queue: RecordOf<DiscussionQueue>, topic: RecordOf<Topic>): UpdateFnResult<DiscussionQueue> {
         return [

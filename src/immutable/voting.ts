@@ -96,7 +96,7 @@ export namespace Voting {
         actor: Participant,
     ): UpdateFnResult<Election> {
         if (election.status !== "open") {
-            throw new Error("election has already run")
+            throw new Error(`election has already run: ${election.status}`)
         }
         if (!selectionIds.isSubset(election.options.map((o) => o.uuid))) {
             throw new Error(`${selectionIds} in vote not a subset of election options ${election.options}`)

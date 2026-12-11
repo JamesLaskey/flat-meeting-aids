@@ -1,9 +1,9 @@
-import type { Agenda } from "../immutable/agenda"
-import type { Discussion } from "../immutable/discussion"
-import type { Rotation } from "../immutable/rotation"
-import type { Timekeeping } from "../immutable/timekeeping"
-import type { Voting } from "../immutable/voting"
-import { stateHolderFactory, type StateHolder, type TimeNotification } from "./world"
+import { Agenda } from "../immutable/agenda"
+import { Discussion } from "../immutable/discussion"
+import { Rotation } from "../immutable/rotation"
+import { Timekeeping } from "../immutable/timekeeping"
+import { Voting } from "../immutable/voting"
+import { makeTimeNotification, stateHolderFactory, type StateHolder, type TimeNotification } from "./world"
 import { Map, type RecordOf, fromJS } from "immutable"
 
 export interface PersistenceStore {
@@ -114,22 +114,22 @@ function stateHolderFromMap(keys: Map<string, string>, getJSON: (id: string) => 
         const obj = JSON.parse(json)
         switch (v) {
             case "timers":
-                timers = timers.set(k, fromJS(obj))
+                timers = timers.set(k, makeTimeNotification(fromJS(obj)))
                 break;
             case "elections":
-                elections = elections.set(k, obj)
+                elections = elections.set(k, Voting.electionFactory(fromJS(obj)))
                 break;
             case "agendas":
-                agendas = agendas.set(k, obj)
+                agendas = agendas.set(k, Agenda.makeAgenda(fromJS(obj)))
                 break;
             case "rotations":
-                rotations = rotations.set(k, obj)
+                rotations = rotations.set(k, Rotation.rotationFactory(fromJS(obj)))
                 break;
             case "meetingChains":
-                meetingChains = meetingChains.set(k, obj)
+                meetingChains = meetingChains.set(k, Timekeeping.Meeting.factory(fromJS(obj)))
                 break;
             case "discussions":
-                discussions = discussions.set(k, obj)
+                discussions = discussions.set(k, Discussion.makeDiscussionQueue(fromJS(obj)))
                 break;
             default:
                 break;
