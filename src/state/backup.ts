@@ -7,14 +7,14 @@ import { stateHolderFactory, type StateHolder, type TimeNotification } from "./w
 import { Map, type RecordOf, fromJS } from "immutable"
 
 export interface PersistenceStore {
-    save(id: string, stateKey: string, json: string): void
-    delete(id: string): void
-    restore(): StateHolder
+    save(id: string, stateKey: string, json: string): Promise<void>
+    delete(id: string): Promise<void>
+    restore(): Promise<RecordOf<StateHolder>>
 }
 
 export class BrowserPersistenceStore implements PersistenceStore {
     idSetKey = "flatMeetingAidKeys"
-    save(id: string, stateKey: string, json: string): void {
+    async save(id: string, stateKey: string, json: string): Promise<void> {
         const keysJSON = global.localStorage.getItem(this.idSetKey)
         var keys: Map<string, string> = Map()
         if (keysJSON !== null) {
@@ -25,7 +25,7 @@ export class BrowserPersistenceStore implements PersistenceStore {
         global.localStorage.setItem(id, json)
     }
 
-    delete(id: string): void {
+    async delete(id: string): Promise<void> {
         global.localStorage.removeItem(id)
         const keysJSON = global.localStorage.getItem(this.idSetKey)
         if (keysJSON === null) {
@@ -36,18 +36,10 @@ export class BrowserPersistenceStore implements PersistenceStore {
         global.localStorage.setItem(this.idSetKey, JSON.stringify(keys))
     }
 
-    restore(): StateHolder {
-        let stateHolder: StateHolder = {
-            timers: Map(),
-            elections: Map(),
-            agendas: Map(),
-            rotations: Map(),
-            meetingChains: Map(),
-            discussions: Map()
-        }
+    async restore(): Promise<RecordOf<StateHolder>> {
         const keysJSON = global.localStorage.getItem(this.idSetKey)
         if (keysJSON === null) {
-            return stateHolder
+            return stateHolderFactory()
         }
         var keys: Map<string, string> = JSON.parse(keysJSON)
         return stateHolderFromMap(keys, global.localStorage.getItem)
@@ -59,16 +51,16 @@ export class FileStorage implements PersistenceStore {
     constructor (fileName: string) {
         this.file = Bun.file(fileName)
     }
-    save(id: string, stateKey: string, json: string): void {
+    async save(id: string, stateKey: string, json: string): Promise<void> {
     }
-    delete(id: string): void {
+    async delete(id: string): Promise<void> {
     }
-    restore(): StateHolder {
+    async restore(): Promise<RecordOf<StateHolder>> {
         return stateHolderFactory()
     }
 }
 
-function stateHolderFromMap(keys: Map<string, string>, getJSON: (id: string) => string | null): StateHolder {
+function stateHolderFromMap(keys: Map<string, string>, getJSON: (id: string) => string | null): RecordOf<StateHolder> {
     var timers: Map<string, RecordOf<TimeNotification>> = Map()
     timers = timers.asMutable()
     var elections: Map<string, RecordOf<Voting.Election>> = Map()
@@ -123,15 +115,15 @@ function stateHolderFromMap(keys: Map<string, string>, getJSON: (id: string) => 
 export class InMemoryStore implements PersistenceStore {
     store: Map<string, string> = Map()
 
-    save(id: string, stateKey: string, json: string): void {
+    async save(id: string, stateKey: string, json: string): Promise<void> {
         this.store = this.store.set(id, json)
     }
 
-    delete(id: string): void {
+    async delete(id: string): Promise<void> {
         this.store = this.store.delete(id)
     }
 
-    restore(): StateHolder {
+    async restore(): Promise<RecordOf<StateHolder>> {
         throw new Error("InMemoryStore doesn't support restore, only use for testing")
     }
 }

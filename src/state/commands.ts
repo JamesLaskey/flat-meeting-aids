@@ -5,7 +5,7 @@ import type { World, StateHolder, WorldObject } from "./world";
 import type Immutable from "immutable";
 
 export namespace Commands {
-    let registry = new Map<string, (world: World, actor: Participant, objectId: string, argsJSON: string) => string>()
+    let registry = new Map<string, (world: World, actor: Participant, objectId: string, argsJSON: string) => Promise<string>>()
 
     type StateMapKey<T extends WorldObject> = {
         [K in keyof StateHolder]-?: [StateHolder[K]] extends [Immutable.Map<string, RecordOf<T>>] 
@@ -20,7 +20,7 @@ export namespace Commands {
     ) {
         registry.set(
             commandName,
-            (world: World, actor: Participant, objectId: string, argsJSON: string) => {
+            async (world: World, actor: Participant, objectId: string, argsJSON: string) => {
                 const objMap = world.state[stateKey] as unknown as Immutable.Map<string, RecordOf<T>>
                 const initialObj = objMap.get(objectId)
                 if (!initialObj) {
@@ -42,9 +42,9 @@ export namespace Commands {
     ) {
         registry.set(
             commandName,
-            (world: World, actor: Participant, objectId: string, argsJSON: string) => {
+            async (world: World, actor: Participant, objectId: string, argsJSON: string) => {
                 const args = jsonToArgs(JSON.parse(argsJSON))
-                const result = worldObjectCreate(world, actor, fn, args);
+                const result = await worldObjectCreate(world, actor, fn, args);
                 world.state = world.state.update(stateKey, m => m.set(result.uuid, result))
                 return result.uuid
             }
@@ -59,14 +59,14 @@ export namespace Commands {
     ) {
         registry.set(
             commandName,
-            (world: World, actor: Participant, objectId: string, argsJSON: string) => {
+            async (world: World, actor: Participant, objectId: string, argsJSON: string) => {
                 const objMap = world.state[stateKey] as unknown as Immutable.Map<string, RecordOf<T>>
                 const obj = objMap.get(objectId)
                 if (!obj) {
                     throw new Error(`${objectId} not found`)
                 }
                 const args = jsonToArgs(JSON.parse(argsJSON))
-                worldObjectDelete(world, actor, obj, fn, args);
+                await worldObjectDelete(world, actor, obj, fn, args);
                 world.state = world.state.update(stateKey, m => m.delete(objectId))
                 return objectId
             }
@@ -79,7 +79,7 @@ export namespace Commands {
         args: string;
     }
 
-    export function execute(world: World, authenticatedAs: Participant, json: string): string {
+    export async function execute(world: World, authenticatedAs: Participant, json: string): Promise<string> {
         const payload = JSON.parse(json) as Payload
         const commandFn = registry.get(payload.command)
         if (!commandFn) {
@@ -89,7 +89,7 @@ export namespace Commands {
             payload.args = "{}"
         }
         try {
-            const id = commandFn(world, authenticatedAs, payload.actOnId, payload.args)
+            const id = await commandFn(world, authenticatedAs, payload.actOnId, payload.args)
             return JSON.stringify({
                 result: "success",
                 id: id,

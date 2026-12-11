@@ -2,24 +2,11 @@ import { type RecordOf, List, Map } from "immutable";
 import { InMemAccess, type AccessSystem } from "../access";
 import { FileStorage, type PersistenceStore } from "../state/backup";
 import { stateHolderFactory, type Broadcast, type Logger, type StateHolder, type TimeNotification, type World, type WorldUpdates } from "../state/world";
-import { Voting } from '../immutable/voting'
+import '../immutable/voting'
 import { $ } from "bun";
 import { Commands } from "../state/commands";
 import { createParticipant, type Participant } from "../participants";
 import { parseArgs } from "util";
-
-Commands.registerCreateCommand(
-        Voting.createElection, 
-        "election_create", 
-        json => [
-            crypto.randomUUID(), 
-            json.type ?? "majority",
-            List(json.options),
-            json.areBallotsSecret ?? false,
-            new Voting.DefaultSalter(),
-        ],
-        "elections",
-    )
 
 class TermBroadcast implements Broadcast {
     send(json: string): void {
@@ -39,6 +26,10 @@ class CliWorld implements World {
     storage: PersistenceStore = new FileStorage(defaultPersistenceFile);
     broadcast: TermBroadcast = new TermBroadcast();
     logger: TerminalLogger = new TerminalLogger;
+
+    async setUp(): Promise<void> {
+        this.state = this.storage.restore()
+    }
 
     applyUpdate(updates: RecordOf<WorldUpdates>): void {
         for (const t of updates.startTimers) {

@@ -47,14 +47,13 @@ export class FakeAccessSystem implements AccessSystem {
 export class FakePersistenceStore implements PersistenceStore { 
     saved = ["", ""]
     deleted = ""
-    save(id: string, stateKey: string, json: string): void {
+    async save(id: string, stateKey: string, json: string): Promise<void> {
         this.saved = [id, json]
-        return undefined
     }
-    delete(id: string): void {
+    async delete(id: string): Promise<void> {
         this.deleted = id
     }
-    restore(): StateHolder {
+    async restore(): Promise<RecordOf<StateHolder>> {
         throw new Error('Method not implemented.');
     }
 }

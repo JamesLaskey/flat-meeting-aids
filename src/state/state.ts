@@ -6,13 +6,13 @@ export type UpdateFn<T extends Object> = (i: RecordOf<T>, ...args: Array<any>) =
 export type CreateFn<T extends Object> = (...args: Array<any>) => RecordOf<T>
 export type DeleteFn = (...args: Array<any>) => RecordOf<WorldUpdates>
 
-export function worldObjectUpdate<T extends WorldObject>(
+export async function worldObjectUpdate<T extends WorldObject>(
     world: World,
     actor: Participant,
     obj: RecordOf<T>,
     updateFn: UpdateFn<T>,
     args: Array<any> = []
-): RecordOf<T> {
+): Promise<RecordOf<T>> {
     if (!world.access.check(actor, updateFn)) {
         throw new Error(`${actor} not allowed to call ${updateFn}`)
     }
@@ -20,41 +20,41 @@ export function worldObjectUpdate<T extends WorldObject>(
     const [resultObj, updates] = updateFn(obj, ...args)
     world.applyUpdate(updates)
     const json = JSON.stringify(resultObj.toJSON())
-    world.storage.save(resultObj.uuid, resultObj.stateKey, json)
+    await world.storage.save(resultObj.uuid, resultObj.stateKey, json)
     world.broadcast.send(JSON.stringify({operation: "update", id: resultObj.uuid, obj: resultObj}))
     return resultObj
 }
 
-export function worldObjectCreate<T extends WorldObject>(
+export async function worldObjectCreate<T extends WorldObject>(
     world: World,
     actor: Participant,
     createFn: CreateFn<T>,
     args: Array<any> = [],
-): RecordOf<T> {
+): Promise<RecordOf<T>> {
     if (!world.access.check(actor, createFn)) {
         throw new Error(`${actor} not allowed to call create`)
     }
     args.push(actor)
     const resultObj = createFn(...args)
     const json = JSON.stringify(resultObj.toJSON())
-    world.storage.save(resultObj.uuid, resultObj.stateKey, json)
+    await world.storage.save(resultObj.uuid, resultObj.stateKey, json)
     world.broadcast.send(JSON.stringify({operation: "create", id: resultObj.uuid, obj: resultObj}))
     return resultObj
 }
 
-export function worldObjectDelete<T extends WorldObject>(
+export async function worldObjectDelete<T extends WorldObject>(
     world: World,
     actor: Participant,
     obj: RecordOf<T>,
     deleteFn: DeleteFn,
     args: Array<any> = [],
-): void {
+): Promise<void> {
     if (!world.access.check(actor, deleteFn)) {
         throw new Error(`${actor} not allowed to call delete on ${obj.uuid}`)
     }
     args.push(actor)
     const updates = deleteFn(obj, ...args)
     world.applyUpdate(updates)
-    world.storage.delete(obj.uuid)
+    await world.storage.delete(obj.uuid)
     world.broadcast.send(JSON.stringify({operation: "delete", id: obj.uuid}))
 }

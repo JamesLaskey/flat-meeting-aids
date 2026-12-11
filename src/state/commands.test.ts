@@ -4,7 +4,7 @@ import { FakeAccessSystem, FakeBroadcast, FakePersistenceStore, FakeWorld } from
 import { createParticipant } from '../participants'
 import { Voting } from '../immutable/voting'
 
-test("command_createElection_uuidsDifferent", () => {
+test("command_createElection_uuidsDifferent", async () => {
     const now = Temporal.Instant.fromEpochMilliseconds(10)
     Temporal.Now.instant = () => now 
     const fakePersist = new FakePersistenceStore()
@@ -20,9 +20,9 @@ test("command_createElection_uuidsDifferent", () => {
             options: [{uuid: "uuid1", displayName: "option1"}]
         })
     }
-    const resultJSON1 = Commands.execute(testWorld, alice, JSON.stringify(payload))
+    const resultJSON1 = await Commands.execute(testWorld, alice, JSON.stringify(payload))
     const [id1, json1] = fakePersist.saved
-    const resultJSON2 = Commands.execute(testWorld, alice, JSON.stringify(payload))
+    const resultJSON2 = await Commands.execute(testWorld, alice, JSON.stringify(payload))
     const [id2, json2] = fakePersist.saved
 
     const result1 = JSON.parse(resultJSON1)
@@ -32,7 +32,7 @@ test("command_createElection_uuidsDifferent", () => {
     expect(id1 === id2).toBe(false)
 })
 
-test("command_castVote_electionUpdates", () => {
+test("command_castVote_electionUpdates", async () => {
     const now = Temporal.Instant.fromEpochMilliseconds(10)
     Temporal.Now.instant = () => now 
     const fakePersist = new FakePersistenceStore()
@@ -47,7 +47,7 @@ test("command_castVote_electionUpdates", () => {
             options: [{uuid: "uuid1", displayName: "option1"}, {uuid: "uuid2", displayName: "option2"}]
         })
     }
-    const createResultJSON = Commands.execute(testWorld, alice, JSON.stringify(createPayload))
+    const createResultJSON = await Commands.execute(testWorld, alice, JSON.stringify(createPayload))
     const electionId = JSON.parse(createResultJSON).id
 
     const updatePayload: Commands.Payload = {
@@ -57,7 +57,7 @@ test("command_castVote_electionUpdates", () => {
             selectionIds: ["uuid1"]
         })
     }
-    const voteResultJSON = Commands.execute(testWorld, alice, JSON.stringify(updatePayload))
+    const voteResultJSON = await Commands.execute(testWorld, alice, JSON.stringify(updatePayload))
     const [savedId, saved] = fakePersist.saved
 
     expect(JSON.parse(voteResultJSON).result).toBe("success")
@@ -66,7 +66,7 @@ test("command_castVote_electionUpdates", () => {
     expect(savedObj.ballots[0].voter).toEqual(alice.id)
 })
 
-test("command_deleteElection_deleted", () => {
+test("command_deleteElection_deleted", async () => {
     const now = Temporal.Instant.fromEpochMilliseconds(10)
     Temporal.Now.instant = () => now 
     const fakePersist = new FakePersistenceStore()
@@ -81,7 +81,7 @@ test("command_deleteElection_deleted", () => {
             options: [{uuid: "uuid1", displayName: "option1"}, {uuid: "uuid2", displayName: "option2"}]
         })
     }
-    const createResultJSON = Commands.execute(testWorld, alice, JSON.stringify(createPayload))
+    const createResultJSON = await Commands.execute(testWorld, alice, JSON.stringify(createPayload))
     const electionId = JSON.parse(createResultJSON).id
 
     const updatePayload: Commands.Payload = {
@@ -89,7 +89,7 @@ test("command_deleteElection_deleted", () => {
         actOnId: electionId,
         args: '',
     }
-    const deleteResultJSON = Commands.execute(testWorld, alice, JSON.stringify(updatePayload))
+    const deleteResultJSON = await Commands.execute(testWorld, alice, JSON.stringify(updatePayload))
     const deletedId = fakePersist.deleted
 
     expect(JSON.parse(deleteResultJSON).result).toBe("success")

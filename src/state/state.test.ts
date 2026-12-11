@@ -9,7 +9,7 @@ import { List } from 'immutable'
 import { isError } from 'es-toolkit'
 import { Voting } from '../immutable/voting'
 
-test("update_startmeetingtimersuccess_allSideEffects", () => {
+test("update_startmeetingtimersuccess_allSideEffects", async () => {
     const now = Temporal.Instant.fromEpochMilliseconds(10)
     Temporal.Now.instant = () => now 
     const fakePersist = new FakePersistenceStore()
@@ -24,7 +24,7 @@ test("update_startmeetingtimersuccess_allSideEffects", () => {
         List([makeTimeNotification({uuid: "uuid2"}), makeTimeNotification({uuid: "uuid3"})]),
     )
 
-    const result = worldObjectUpdate(testWorld, alice, meetingTimerChain, Timekeeping.Meeting.start)
+    const result = await worldObjectUpdate(testWorld, alice, meetingTimerChain, Timekeeping.Meeting.start)
     
     expect(isError(result)).toBe(false)
     const expectedResult = Timekeeping.Meeting.factory({
@@ -40,7 +40,7 @@ test("update_startmeetingtimersuccess_allSideEffects", () => {
     expect(fakePersist.saved).toEqual(["uuid100", JSON.stringify(expectedResult.toJSON())])
 })
 
-test("update_addSecretBallot", () => {
+test("update_addSecretBallot", async () => {
     const now = Temporal.Instant.fromEpochMilliseconds(10)
     Temporal.Now.instant = () => now 
     const fakePersist = new FakePersistenceStore()
@@ -63,7 +63,7 @@ test("update_addSecretBallot", () => {
         salter
     )
 
-    const result = worldObjectUpdate(testWorld, alice, election, Voting.castVote, ["uuid100", List(["uuid11"])])
+    const result = await worldObjectUpdate(testWorld, alice, election, Voting.castVote, ["uuid100", List(["uuid11"])])
     
     expect(isError(result)).toBe(false)
     const expectedResult = Voting.electionFactory({
