@@ -19,7 +19,7 @@ class TerminalLogger implements Logger {
     }
 }
 
-const defaultPersistenceFile = "/tmp/flatmeetingaid.json"
+const defaultPersistenceFile = "src/platforms/filebackup.json"
 class CliWorld implements World {
     state: RecordOf<StateHolder> = stateHolderFactory()
     access: AccessSystem = new InMemAccess();
@@ -38,7 +38,7 @@ class CliWorld implements World {
     }
 }
 
-async function routeCli(args: {command?: string, actOn?: string, argsJSON?: string}) {
+async function routeCli(args: {command?: string, actOnId?: string, argsJSON?: string}) {
     const world = new CliWorld()
     await world.setUp()
     const adminActor = createParticipant("admin")
@@ -52,7 +52,7 @@ async function routeCli(args: {command?: string, actOn?: string, argsJSON?: stri
     try {
         const payload: Commands.Payload = {
             command: args.command,
-            actOnId: args.actOn ?? "",
+            actOnId: args.actOnId ?? "",
             args: args.argsJSON ?? "",
         }
         console.log(await Commands.execute(world, adminActor, JSON.stringify(payload)))

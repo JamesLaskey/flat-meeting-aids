@@ -47,20 +47,53 @@ export class BrowserPersistenceStore implements PersistenceStore {
 }
 
 export class FileStorage implements PersistenceStore {
+    idSetKey = "flatMeetingAidKeys"
     file: Bun.BunFile
     constructor (fileName: string) {
-        this.file = Bun.file(fileName)
+        this.file = Bun.file(fileName, {})
     }
     async save(id: string, stateKey: string, json: string): Promise<void> {
+        const fileObj = await this.file.json()
+        const kv: Map<string, string> = fromJS(fileObj) ?? Map()
+        var keys: Map<string, string> = Map()
+        if (kv.get(this.idSetKey) !== null) {
+            keys = fromJS(JSON.parse(kv.get(this.idSetKey) ?? "{}"))
+        }
+        keys = keys.set(id, stateKey)
+        await this.file.write(JSON.stringify(
+            kv.withMutations(m => {
+                m.set(this.idSetKey, JSON.stringify(keys.toJSON()))
+                m.set(id, json)
+            }).toJSON()
+        ))
     }
     async delete(id: string): Promise<void> {
+        const fileObj = await this.file.json()
+        const kv: Map<string, string> = fromJS(fileObj) ?? Map()
+        var keys: Map<string, string> = Map()
+        if (kv.get(this.idSetKey) !== null) {
+            keys = fromJS(JSON.parse(kv.get(this.idSetKey) ?? "{}"))
+        }
+        keys = keys.delete(id)
+        await this.file.write(JSON.stringify(
+            kv.withMutations(m => {
+                m.set(this.idSetKey, JSON.stringify(keys.toJSON()))
+                m.delete(id)
+            }).toJSON()
+        ))
     }
     async restore(): Promise<RecordOf<StateHolder>> {
-        return stateHolderFactory()
+        const fileObj = await this.file.json()
+        const kv: Map<string, string> = fromJS(fileObj) ?? Map()
+        var keys: Map<string, string> = Map()
+        if (kv.get(this.idSetKey) !== null) {
+            keys = fromJS(JSON.parse(kv.get(this.idSetKey) ?? "{}"))
+        }
+        return stateHolderFromMap(keys, id => kv.get(id)) 
     }
 }
 
-function stateHolderFromMap(keys: Map<string, string>, getJSON: (id: string) => string | null): RecordOf<StateHolder> {
+function stateHolderFromMap(keys: Map<string, string>, getJSON: (id: string) => string | null | undefined): RecordOf<StateHolder> {
     var timers: Map<string, RecordOf<TimeNotification>> = Map()
     timers = timers.asMutable()
     var elections: Map<string, RecordOf<Voting.Election>> = Map()
@@ -75,11 +108,11 @@ function stateHolderFromMap(keys: Map<string, string>, getJSON: (id: string) => 
     discussions = discussions.asMutable()
     keys.forEach((v: string, k: string) => {
         const json = getJSON(k)
-        if (json === null) {
+        if (json === null || json === undefined) {
             return
         }
         const obj = JSON.parse(json)
-        switch (k) {
+        switch (v) {
             case "timers":
                 timers = timers.set(k, fromJS(obj))
                 break;
