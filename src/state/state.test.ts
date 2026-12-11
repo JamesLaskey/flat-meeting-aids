@@ -56,8 +56,8 @@ test("update_addSecretBallot", async () => {
         "uuid1", 
         "majority", 
         List([
-            {uuid: "uuid10", displayName: "option1"},
-            {uuid: "uuid11", displayName: "option2"},
+            Voting.electionOptionFactory({uuid: "uuid10", displayName: "option1"}),
+            Voting.electionOptionFactory({uuid: "uuid11", displayName: "option2"}),
         ]), 
         true, 
         salter
@@ -69,15 +69,15 @@ test("update_addSecretBallot", async () => {
     const expectedResult = Voting.electionFactory({
         uuid: "uuid1",
         ballots: List([
-            {
+            Voting.ballotFactory({
                 uuid: "uuid100",
                 voter: { secretId: "RntK8y1h-d-HOGhg_ZEbhXa-Zq4fIyjdP_n7IBSep7I" },
                 selectionIds: List(["uuid11"])
-            }
+            })
         ]),
         options: List([
-            {uuid: "uuid10", displayName: "option1"},
-            {uuid: "uuid11", displayName: "option2"},
+            Voting.electionOptionFactory({uuid: "uuid10", displayName: "option1"}),
+            Voting.electionOptionFactory({uuid: "uuid11", displayName: "option2"}),
         ]),
         status: "open",
         areBallotsSecret: true,

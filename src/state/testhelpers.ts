@@ -1,8 +1,9 @@
-import { type RecordOf, Map } from 'immutable';
+import { type RecordOf, List, Map } from 'immutable';
 import type { AccessSystem, Capability } from '../access';
-import { stateHolderFactory, type Broadcast, type Logger, type StateHolder, type World, type WorldUpdates } from './world'
+import { type Broadcast, type Logger, type StateContainer, type StateContainerSerialization, type World, type WorldUpdates } from './world'
 import type { Participant, Role } from '../participants';
 import type { PersistenceStore } from './backup';
+import { Voting } from '../immutable/voting';
 
 export class FakeAccessSystem implements AccessSystem {
     allow = true
@@ -53,7 +54,7 @@ export class FakePersistenceStore implements PersistenceStore {
     async delete(id: string): Promise<void> {
         this.deleted = id
     }
-    async restore(): Promise<RecordOf<StateHolder>> {
+    restore(serializers: List<StateContainerSerialization<any>>): Promise<Map<string, StateContainer<any>>> {
         throw new Error('Method not implemented.');
     }
 }
@@ -71,8 +72,10 @@ export class FakeWorld implements World {
         this.access = fakeAccess
         this.storage = fakePersist
         this.broadcast = fakeBroadcast
+
+        this.state = this.state.set(Voting.serializer.stateKey, Map())
     }
-    state = stateHolderFactory();
+    state = Map<string, StateContainer<any>>();
     access: FakeAccessSystem
     storage: FakePersistenceStore
     broadcast: FakeBroadcast

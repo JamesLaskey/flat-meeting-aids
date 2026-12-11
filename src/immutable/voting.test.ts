@@ -10,12 +10,12 @@ test("voting_createElection", () => {
         getSalt() { return "salt" }
     }
 
-    const election = Voting.createElection("uuid1", "majority", List([{uuid: "uuid10", displayName: "option1"}]), false, salter)
+    const election = Voting.createElection("uuid1", "majority", List([Voting.electionOptionFactory({uuid: "uuid10", displayName: "option1"})]), false, salter)
 
     expect(election).toEqual(Voting.electionFactory({
         uuid: "uuid1",
         ballots: List(),
-        options: List([{uuid: "uuid10", displayName: "option1"}]),
+        options: List([Voting.electionOptionFactory({uuid: "uuid10", displayName: "option1"})]),
         status: "open",
         areBallotsSecret: false,
         type: "majority",
@@ -27,9 +27,9 @@ test("voting_addOption", () => {
     const salter = {
         getSalt() { return "salt" }
     }
-    const election = Voting.createElection("uuid1", "majority", List([{uuid: "uuid10", displayName: "option1"}]), false, salter)
+    const election = Voting.createElection("uuid1", "majority", List([Voting.electionOptionFactory({uuid: "uuid10", displayName: "option1"})]), false, salter)
 
-    const resultOrErr = Voting.addOption(election, {uuid: "uuid11", displayName: "option2"})
+    const resultOrErr = Voting.addOption(election, Voting.electionOptionFactory({uuid: "uuid11", displayName: "option2"}))
 
     expect(isError(resultOrErr)).toBe(false)
     const [result, updates] = updateResultAsResult(resultOrErr)
@@ -38,8 +38,8 @@ test("voting_addOption", () => {
         uuid: "uuid1",
         ballots: List(),
         options: List([
-            {uuid: "uuid10", displayName: "option1"},
-            {uuid: "uuid11", displayName: "option2"},
+            Voting.electionOptionFactory({uuid: "uuid10", displayName: "option1"}),
+            Voting.electionOptionFactory({uuid: "uuid11", displayName: "option2"}),
         ]),
         status: "open",
         areBallotsSecret: false,
@@ -58,8 +58,8 @@ test("voting_addBallot_secretIdSet", () => {
         "uuid1", 
         "majority", 
         List([
-            {uuid: "uuid10", displayName: "option1"},
-            {uuid: "uuid11", displayName: "option2"},
+            Voting.electionOptionFactory({uuid: "uuid10", displayName: "option1"}),
+            Voting.electionOptionFactory({uuid: "uuid11", displayName: "option2"}),
         ]), 
         true, 
         salter
@@ -67,11 +67,11 @@ test("voting_addBallot_secretIdSet", () => {
 
     const [election2, w1] = updateResultAsResult(Voting.castVote(election, "uuid100", List(["uuid11"]), alice))
 
-    expect(election2.ballots.first()).toEqual({
+    expect(election2.ballots.first()).toEqual(Voting.ballotFactory({
         uuid: "uuid100", 
         voter: {secretId: "RntK8y1h-d-HOGhg_ZEbhXa-Zq4fIyjdP_n7IBSep7I"},
         selectionIds: List(["uuid11"])
-    })
+    }))
 })
 
 test("voting_addBallot_cannotVoteTwice", () => {
@@ -83,8 +83,8 @@ test("voting_addBallot_cannotVoteTwice", () => {
         "uuid1", 
         "majority", 
         List([
-            {uuid: "uuid10", displayName: "option1"},
-            {uuid: "uuid11", displayName: "option2"},
+            Voting.electionOptionFactory({uuid: "uuid10", displayName: "option1"}),
+            Voting.electionOptionFactory({uuid: "uuid11", displayName: "option2"}),
         ]), 
         false, 
         salter
@@ -103,8 +103,8 @@ test("voting_addBallot_cannotVoteForNonOption", () => {
         "uuid1", 
         "majority", 
         List([
-            {uuid: "uuid10", displayName: "option1"},
-            {uuid: "uuid11", displayName: "option2"},
+            Voting.electionOptionFactory({uuid: "uuid10", displayName: "option1"}),
+            Voting.electionOptionFactory({uuid: "uuid11", displayName: "option2"}),
         ]), 
         false, 
         salter
@@ -124,8 +124,8 @@ test("voting_runElection_simpleMajority", () => {
         "uuid1", 
         "majority", 
         List([
-            {uuid: "uuid10", displayName: "option1"},
-            {uuid: "uuid11", displayName: "option2"},
+            Voting.electionOptionFactory({uuid: "uuid10", displayName: "option1"}),
+            Voting.electionOptionFactory({uuid: "uuid11", displayName: "option2"}),
         ]), 
         false, 
         salter
@@ -142,15 +142,15 @@ test("voting_runElection_simpleMajority", () => {
     expect(result).toEqual(Voting.electionFactory({
         uuid: "uuid1",
         ballots: List([
-            {uuid: "uuid100", voter: alice.id, selectionIds: List(["uuid11"])},
-            {uuid: "uuid101", voter: beatrice.id, selectionIds: List(["uuid10"])},
-            {uuid: "uuid102", voter: candice.id, selectionIds: List(["uuid10"])},
+            Voting.ballotFactory({uuid: "uuid100", voter: alice.id, selectionIds: List(["uuid11"])}),
+            Voting.ballotFactory({uuid: "uuid101", voter: beatrice.id, selectionIds: List(["uuid10"])}),
+            Voting.ballotFactory({uuid: "uuid102", voter: candice.id, selectionIds: List(["uuid10"])}),
         ]),
         options: List([
-            {uuid: "uuid10", displayName: "option1"},
-            {uuid: "uuid11", displayName: "option2"},
+            Voting.electionOptionFactory({uuid: "uuid10", displayName: "option1"}),
+            Voting.electionOptionFactory({uuid: "uuid11", displayName: "option2"}),
         ]),
-        status: List([{uuid: "uuid10", displayName: "option1"}]),
+        status: List([Voting.electionOptionFactory({uuid: "uuid10", displayName: "option1"})]),
         areBallotsSecret: false,
         type: "majority",
         salter: salter,

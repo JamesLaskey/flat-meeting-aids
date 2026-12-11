@@ -94,5 +94,5 @@ test("command_deleteElection_deleted", async () => {
 
     expect(JSON.parse(deleteResultJSON).result).toBe("success")
     expect(deletedId).toEqual(electionId)
-    expect(testWorld.state.elections.isEmpty()).toBe(true)
+    expect(testWorld.state.get("elections")?.isEmpty()).toBe(true)
 })

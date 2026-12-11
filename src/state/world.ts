@@ -19,6 +19,13 @@ export interface WorldObject {
     stateKey: string;
 }
 
+export interface StateContainerSerialization<T extends WorldObject> {
+    stateKey: string;
+    toRecord(obj: any): RecordOf<T>;
+}
+
+export type StateContainer<T extends WorldObject> = Map<string, RecordOf<T>>;
+
 export interface Signal {
     command: string,
     id: string,
@@ -91,26 +98,8 @@ export interface Logger {
     log(msg: string): void;
 }
 
-export interface StateHolder {
-    agendas: Map<string, RecordOf<Agenda.Agenda>>
-    rotations: Map<string, RecordOf<Rotation.Rotation>>
-    meetingChains: Map<string, RecordOf<Timekeeping.Meeting.TimerChain>>;
-    discussions: Map<string, RecordOf<Discussion.DiscussionQueue>>;
-    timers: Map<string, RecordOf<TimeNotification>>;
-    elections: Map<string, RecordOf<Voting.Election>>;
-}
-const stateHolderDefaults: StateHolder = {
-    agendas: Map(),
-    rotations: Map(),
-    meetingChains: Map(),
-    discussions: Map(),
-    timers: Map(),
-    elections: Map(),
-}
-export const stateHolderFactory: Record.Factory<StateHolder> = Record(stateHolderDefaults)
-
 export interface World {
-    state: RecordOf<StateHolder>;
+    state: Map<string, StateContainer<any>>;
     access: AccessSystem;
     storage: PersistenceStore;
     broadcast: Broadcast;

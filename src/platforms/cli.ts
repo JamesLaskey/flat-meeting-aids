@@ -1,12 +1,13 @@
 import { type RecordOf, List, Map } from "immutable";
 import { InMemAccess, type AccessSystem } from "../access";
 import { FileStorage, type PersistenceStore } from "../state/backup";
-import { stateHolderFactory, type Broadcast, type Logger, type StateHolder, type TimeNotification, type World, type WorldUpdates } from "../state/world";
+import { type Broadcast, type Logger, type StateContainer, type World, type WorldUpdates } from "../state/world";
 import '../immutable/voting'
 import { $ } from "bun";
 import { Commands } from "../state/commands";
 import { createParticipant, type Participant } from "../participants";
 import { parseArgs } from "util";
+import { Voting } from "../immutable/voting";
 
 class TermBroadcast implements Broadcast {
     send(json: string): void {
@@ -21,14 +22,15 @@ class TerminalLogger implements Logger {
 
 const defaultPersistenceFile = "src/platforms/filebackup.json"
 class CliWorld implements World {
-    state: RecordOf<StateHolder> = stateHolderFactory()
+    state: Map<string, StateContainer<any>> = Map()
     access: AccessSystem = new InMemAccess();
     storage: PersistenceStore = new FileStorage(defaultPersistenceFile);
     broadcast: TermBroadcast = new TermBroadcast();
     logger: TerminalLogger = new TerminalLogger;
 
+    serializers = List([Voting.serializer])
     async setUp(): Promise<void> {
-        this.state = await this.storage.restore()
+        this.state = await this.storage.restore(this.serializers)
     }
 
     applyUpdate(updates: RecordOf<WorldUpdates>): void {

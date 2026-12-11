@@ -1,34 +1,29 @@
 import type { RecordOf } from "immutable";
 import type { Participant } from "../participants";
 import { worldObjectCreate, worldObjectDelete, worldObjectUpdate, type CreateFn, type DeleteFn, type UpdateFn } from "./state";
-import type { World, StateHolder, WorldObject } from "./world";
-import type Immutable from "immutable";
+import type { World, WorldObject } from "./world";
+import Immutable from "immutable";
 
 export namespace Commands {
     let registry = new Map<string, (world: World, actor: Participant, objectId: string, argsJSON: string) => Promise<string>>()
 
-    type StateMapKey<T extends WorldObject> = {
-        [K in keyof StateHolder]-?: [StateHolder[K]] extends [Immutable.Map<string, RecordOf<T>>] 
-            ? [Immutable.Map<string, RecordOf<T>>] extends [StateHolder[K]] ? K : never 
-            : never;
-    }[keyof StateHolder]
     export function registerUpdateCommand<T extends WorldObject>(
         fn: UpdateFn<T>,
         commandName: string,
         jsonToArgs: (json: any) => Array<any>,
-        stateKey: StateMapKey<T>,
+        stateKey: string,
     ) {
         registry.set(
             commandName,
             async (world: World, actor: Participant, objectId: string, argsJSON: string) => {
-                const objMap = world.state[stateKey] as unknown as Immutable.Map<string, RecordOf<T>>
+                const objMap = world.state.get(stateKey) as Immutable.Map<string, RecordOf<T>>
                 const initialObj = objMap.get(objectId)
                 if (!initialObj) {
                     throw new Error(`${objectId} not found`)
                 }
                 const args = jsonToArgs(JSON.parse(argsJSON))
-                const result = worldObjectUpdate(world, actor, initialObj, fn, args);
-                world.state = world.state.update(stateKey, m => m.set(objectId, result))
+                const result = await worldObjectUpdate(world, actor, initialObj, fn, args);
+                world.state = world.state.set(stateKey, objMap?.set(objectId, result) ?? Immutable.Map())
                 return objectId
             }
         )
@@ -38,14 +33,14 @@ export namespace Commands {
         fn: CreateFn<T>,
         commandName: string,
         jsonToArgs: (json: any) => Array<any>,
-        stateKey: StateMapKey<T>,
+        stateKey: string,
     ) {
         registry.set(
             commandName,
             async (world: World, actor: Participant, objectId: string, argsJSON: string) => {
                 const args = jsonToArgs(JSON.parse(argsJSON))
                 const result = await worldObjectCreate(world, actor, fn, args);
-                world.state = world.state.update(stateKey, m => m.set(result.uuid, result))
+                world.state = world.state.set(stateKey, world.state.get(stateKey)?.set(result.uuid, result) ?? Immutable.Map())
                 return result.uuid
             }
         )
@@ -55,19 +50,19 @@ export namespace Commands {
         fn: DeleteFn,
         commandName: string,
         jsonToArgs: (json: any) => Array<any>,
-        stateKey: StateMapKey<T>,
+        stateKey: string,
     ) {
         registry.set(
             commandName,
             async (world: World, actor: Participant, objectId: string, argsJSON: string) => {
-                const objMap = world.state[stateKey] as unknown as Immutable.Map<string, RecordOf<T>>
+                const objMap = world.state.get(stateKey) as Immutable.Map<string, RecordOf<T>>
                 const obj = objMap.get(objectId)
                 if (!obj) {
                     throw new Error(`${objectId} not found`)
                 }
                 const args = jsonToArgs(JSON.parse(argsJSON))
                 await worldObjectDelete(world, actor, obj, fn, args);
-                world.state = world.state.update(stateKey, m => m.delete(objectId))
+                world.state = world.state.set(stateKey, objMap.delete(objectId))
                 return objectId
             }
         )

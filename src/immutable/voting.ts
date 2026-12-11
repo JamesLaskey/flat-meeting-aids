@@ -1,5 +1,5 @@
 import { List, Record, type RecordOf } from 'immutable';
-import { makeWorldUpdates, noOpDelete, type UpdateFnResult } from '../state/world';
+import { makeWorldUpdates, noOpDelete, type StateContainerSerialization, type UpdateFnResult } from '../state/world';
 import type { Participant, ParticipantId } from '../participants';
 import { hash } from 'es-toolkit/util/hash';
 import { Commands } from '../state/commands';
@@ -24,19 +24,23 @@ export namespace Voting {
         uuid: string;
         displayName: string;
     }
+    const electionOptionDefaults: ElectionOption = {uuid: 'nouuidset', displayName: ''}
+    export const electionOptionFactory: Record.Factory<ElectionOption> = Record(electionOptionDefaults)
     type Ballot = {
         uuid: string;
         voter: Voter;
         selectionIds: List<string>;
     }
+    const ballotDefaults: Ballot = {uuid: 'nouuidset', voter: '', selectionIds: List()}
+    export const ballotFactory: Record.Factory<Ballot> = Record(ballotDefaults)
 
     export type ElectionType = "rcv" | "optIn" | "optOut" | "majority"
-    type ElectionStatus = "open" | List<ElectionOption>
+    type ElectionStatus = "open" | List<RecordOf<ElectionOption>>
     export type Election = {
         uuid: string;
         stateKey: string;
-        ballots: List<Ballot>;
-        options: List<ElectionOption>;
+        ballots: List<RecordOf<Ballot>>;
+        options: List<RecordOf<ElectionOption>>;
         status: ElectionStatus;
         type: ElectionType;
         areBallotsSecret: boolean;
@@ -54,10 +58,22 @@ export namespace Voting {
     }
     export const electionFactory: Record.Factory<Election> = Record(electionDefaults)
 
+    const stateKey = "elections"
+    export const serializer: StateContainerSerialization<Election> = {
+        stateKey: stateKey,
+        toRecord: function (obj: any): RecordOf<Election> {
+            return electionFactory({
+                ...obj,
+                ballots: List((obj.ballots ?? []).map(ballotFactory)),
+                options: List((obj.options ?? []).map(electionOptionFactory)),
+            })
+        }
+    }
+
     export function createElection(
         uuid: string = crypto.randomUUID(), 
         type: ElectionType = "majority", 
-        options: List<ElectionOption>, 
+        options: List<RecordOf<ElectionOption>>, 
         areBallotsSecret: boolean = false,
         salter: Salter = new DefaultSalter(),
     ): RecordOf<Election> {
@@ -75,18 +91,18 @@ export namespace Voting {
         json => [
             crypto.randomUUID(), 
             json.type ?? "majority",
-            List(json.options),
+            List((json.options ?? []).map(electionOptionFactory)),
             json.areBallotsSecret ?? false,
             new DefaultSalter(),
         ],
-        "elections",
+        stateKey,
     )
 
     Commands.registerDeleteCommand<Election>(
         noOpDelete<Election>,
         "election_delete",
         _ => Array(),
-        "elections",
+        stateKey,
     )
 
     export function castVote(
@@ -105,11 +121,11 @@ export namespace Voting {
         if (election.ballots.map((b) => b.voter).contains(voter)) {
             throw new Error(`${actor} has already voted`)
         }
-        const ballot = {
+        const ballot = ballotFactory({
             uuid: uuid,
             voter: voter,
             selectionIds: selectionIds,
-        }
+        })
         return [election.update('ballots', (bl) => bl.push(ballot)), makeWorldUpdates()]
     }
     Commands.registerUpdateCommand(
@@ -119,19 +135,19 @@ export namespace Voting {
             crypto.randomUUID(),
             List(json.selectionIds),
         ],
-        "elections",
+        stateKey,
     )
 
-    export function addOption(election: RecordOf<Election>, option: ElectionOption): UpdateFnResult<Election> {
+    export function addOption(election: RecordOf<Election>, option: RecordOf<ElectionOption>): UpdateFnResult<Election> {
         return [election.update('options', (ol) => ol.push(option)), makeWorldUpdates()]
     }
     Commands.registerUpdateCommand(
         addOption,
         "election_addOption",
         json => [
-            json.option
+            electionOptionFactory(json.option)
         ],
-        "elections"
+        stateKey 
     )
 
     export function runElection(election: RecordOf<Election>): UpdateFnResult<Election> {
@@ -151,6 +167,6 @@ export namespace Voting {
         runElection,
         "election_runElection",
         json => Array(),
-        "elections"
+        stateKey
     )
 }

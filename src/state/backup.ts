@@ -3,13 +3,13 @@ import { Discussion } from "../immutable/discussion"
 import { Rotation } from "../immutable/rotation"
 import { Timekeeping } from "../immutable/timekeeping"
 import { Voting } from "../immutable/voting"
-import { makeTimeNotification, stateHolderFactory, type StateHolder, type TimeNotification } from "./world"
-import { Map, type RecordOf, fromJS } from "immutable"
+import { makeTimeNotification, type StateContainer, type StateContainerSerialization, type TimeNotification } from "./world"
+import { List, Map, type RecordOf, fromJS } from "immutable"
 
 export interface PersistenceStore {
     save(id: string, stateKey: string, json: string): Promise<void>
     delete(id: string): Promise<void>
-    restore(): Promise<RecordOf<StateHolder>>
+    restore(serializers: List<StateContainerSerialization<any>>): Promise<Map<string, StateContainer<any>>>
 }
 
 export class BrowserPersistenceStore implements PersistenceStore {
@@ -36,13 +36,13 @@ export class BrowserPersistenceStore implements PersistenceStore {
         global.localStorage.setItem(this.idSetKey, JSON.stringify(keys))
     }
 
-    async restore(): Promise<RecordOf<StateHolder>> {
+    async restore(serializers: List<StateContainerSerialization<any>>): Promise<Map<string, StateContainer<any>>> {
         const keysJSON = global.localStorage.getItem(this.idSetKey)
         if (keysJSON === null) {
-            return stateHolderFactory()
+            return Map()
         }
         var keys: Map<string, string> = JSON.parse(keysJSON)
-        return stateHolderFromMap(keys, global.localStorage.getItem)
+        return stateContainersFromMap(serializers, keys, global.localStorage.getItem)
     }
 }
 
@@ -82,67 +82,43 @@ export class FileStorage implements PersistenceStore {
             }).toJSON()
         ))
     }
-    async restore(): Promise<RecordOf<StateHolder>> {
+
+    async restore(serializers: List<StateContainerSerialization<any>>): Promise<Map<string, StateContainer<any>>> {
         const fileObj = await this.file.json()
         const kv: Map<string, string> = fromJS(fileObj) ?? Map()
         var keys: Map<string, string> = Map()
         if (kv.get(this.idSetKey) !== null) {
             keys = fromJS(JSON.parse(kv.get(this.idSetKey) ?? "{}"))
         }
-        return stateHolderFromMap(keys, id => kv.get(id)) 
+        return stateContainersFromMap(serializers, keys, id => kv.get(id)) 
     }
 }
 
-function stateHolderFromMap(keys: Map<string, string>, getJSON: (id: string) => string | null | undefined): RecordOf<StateHolder> {
-    var timers: Map<string, RecordOf<TimeNotification>> = Map()
-    timers = timers.asMutable()
-    var elections: Map<string, RecordOf<Voting.Election>> = Map()
-    elections = elections.asMutable()
-    var agendas: Map<string, RecordOf<Agenda.Agenda>> = Map()
-    agendas = agendas.asMutable()
-    var rotations: Map<string, RecordOf<Rotation.Rotation>> = Map()
-    rotations = rotations.asMutable()
-    var meetingChains: Map<string, RecordOf<Timekeeping.Meeting.TimerChain>> = Map()
-    meetingChains = meetingChains.asMutable()
-    var discussions: Map<string, RecordOf<Discussion.DiscussionQueue>> = Map()
-    discussions = discussions.asMutable()
+function stateContainersFromMap(
+    serializers: List<StateContainerSerialization<any>>, 
+    keys: Map<string, string>, 
+    getJSON: (id: string) => string | null | undefined
+): Map<string, StateContainer<any>> {
+    const serializerMap = serializers.asMutable()
+            .groupBy(s => s.stateKey)
+            .map(v => v.first())
+            .filter(v => v !== undefined)
+            .asImmutable()
+    var containers: Map<string, StateContainer<any>> = serializerMap
+        .map((v) => Map<string, RecordOf<any>>().asMutable()).asMutable()
     keys.forEach((v: string, k: string) => {
         const json = getJSON(k)
         if (json === null || json === undefined) {
             return
         }
         const obj = JSON.parse(json)
-        switch (v) {
-            case "timers":
-                timers = timers.set(k, makeTimeNotification(fromJS(obj)))
-                break;
-            case "elections":
-                elections = elections.set(k, Voting.electionFactory(fromJS(obj)))
-                break;
-            case "agendas":
-                agendas = agendas.set(k, Agenda.makeAgenda(fromJS(obj)))
-                break;
-            case "rotations":
-                rotations = rotations.set(k, Rotation.rotationFactory(fromJS(obj)))
-                break;
-            case "meetingChains":
-                meetingChains = meetingChains.set(k, Timekeeping.Meeting.factory(fromJS(obj)))
-                break;
-            case "discussions":
-                discussions = discussions.set(k, Discussion.makeDiscussionQueue(fromJS(obj)))
-                break;
-            default:
-                break;
+        const serializer = serializerMap.get(v)
+        const record = serializer?.toRecord(obj)
+        if (record) {
+            containers.set(v, containers.get(v)?.set(k, record) ?? Map())
         }
     })
-    return stateHolderFactory({
-        timers: timers.asImmutable(),
-        elections: elections.asImmutable(),
-        agendas: agendas.asImmutable(),
-        rotations: rotations.asImmutable(),
-        meetingChains: meetingChains.asImmutable(),
-        discussions: discussions.asImmutable(),
-    })
+    return containers.asImmutable()
 }
 
 export class InMemoryStore implements PersistenceStore {
@@ -156,7 +132,7 @@ export class InMemoryStore implements PersistenceStore {
         this.store = this.store.delete(id)
     }
 
-    async restore(): Promise<RecordOf<StateHolder>> {
+    async restore(serializers: List<StateContainerSerialization<any>>): Promise<Map<string, StateContainer<any>>> {
         throw new Error("InMemoryStore doesn't support restore, only use for testing")
     }
 }
