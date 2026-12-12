@@ -1,8 +1,10 @@
-import { List, Record, type RecordOf } from 'immutable';
+import { Set, List, Record, type RecordOf } from 'immutable';
 import { makeWorldUpdates, noOpDelete, type StateContainerSerialization, type UpdateFnResult } from '../state/world';
 import type { Participant, ParticipantId } from '../participants';
 import { hash } from 'es-toolkit/util/hash';
 import { Commands } from '../state/commands';
+import seedrandom from 'seedrandom';
+import { tabulate, type Ranking } from 'rcv-engine';
 
 export namespace Voting {
     // This should not be shared from host to clients, whoever controls this can fake votes and uncover secret ballots
@@ -23,6 +25,7 @@ export namespace Voting {
     export type ElectionOption = {
         uuid: string;
         displayName: string;
+        candidateParticipantId?: string;
     }
     const electionOptionDefaults: ElectionOption = {uuid: 'nouuidset', displayName: ''}
     export const electionOptionFactory: Record.Factory<ElectionOption> = Record(electionOptionDefaults)
@@ -35,7 +38,7 @@ export namespace Voting {
     export const ballotFactory: Record.Factory<Ballot> = Record(ballotDefaults)
 
     export type ElectionType = "rcv" | "optIn" | "optOut" | "majority"
-    type ElectionStatus = "open" | List<RecordOf<ElectionOption>>
+    type ElectionStatus = "open" | "inconclusive" | List<RecordOf<ElectionOption>>
     export type Election = {
         uuid: string;
         stateKey: string;
@@ -77,6 +80,9 @@ export namespace Voting {
         areBallotsSecret: boolean = false,
         salter: Salter = new DefaultSalter(),
     ): RecordOf<Election> {
+        if (areBallotsSecret && (type === "optIn" || type === "optOut")) {
+            throw new Error(`Ballots cannot be secret if election type is ${type}`)
+        }
         return electionFactory({
             uuid: uuid,
             options: options,
@@ -160,6 +166,59 @@ export namespace Voting {
                 throw new Error(`failed to find majority election winner with id ${winnerId}`)
             }
             return [election.set('status', List([winner])), makeWorldUpdates()]
+        } else if (election.type === "optIn") {
+            const participantIds = election.ballots.map(b => b.voter).filter(v => typeof v === "string")
+            var rng = seedrandom(election.salter.getSalt())
+            const selectedIndex = Math.floor(rng() * (participantIds.size + 1));
+            const result = participantIds.get(selectedIndex)
+            return [
+                election.set('status', List([electionOptionFactory({
+                    uuid: crypto.randomUUID(),
+                    candidateParticipantId: result
+                })])),
+                makeWorldUpdates()
+            ]
+        } else if (election.type === "optOut") {
+            const optOutIds = Set(election.ballots.map(b => b.voter).filter(v => typeof v === "string"))
+            const remainingOptions = election.options.filter(o => !optOutIds.contains(o.candidateParticipantId ?? ''))
+            var rng = seedrandom(election.salter.getSalt())
+            const selectedIndex = Math.floor(rng() * (remainingOptions.size + 1));
+            const result = remainingOptions.get(selectedIndex)
+            if (!result) {
+                return [election.set('status', 'inconclusive'), makeWorldUpdates()]
+            }
+            return [
+                election.set('status', List([result])),
+                makeWorldUpdates()
+            ]
+        } else if (election.type === "rcv") {
+            const result = tabulate({
+                schemaVersion: 1,
+                candidates: election.options.map(o => {return {id: o.uuid, name: o.displayName}}).toArray(),
+                ballots: election.ballots
+                    .map(b => { return { 
+                        id: b.uuid, 
+                        rankings: b.selectionIds.map(
+                            (i: string): Ranking => {return { type: 'candidate', id: i }}
+                        ).toArray() 
+                    } }).toArray(),
+                options: {
+                    method: 'irv',
+                    seats: 1,
+                    tieBreak: {
+                        strategy: 'random',
+                        seed: election.salter.getSalt() 
+                    },
+                    quotaMode: 'static',
+                    writeInsAllowed: false
+                }
+            })
+            return [
+                election.set('status', List(result.winners.map(
+                    w => electionOptionFactory({uuid: w.candidateId, displayName: w.candidateName})
+                ))),
+                makeWorldUpdates()
+            ]
         }
         throw new Error(`${election.type} not implemented`)
     }

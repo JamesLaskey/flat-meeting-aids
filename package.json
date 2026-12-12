@@ -16,10 +16,12 @@
   },
   "dependencies": {
     "@js-temporal/polyfill": "^0.5.1",
+    "@types/seedrandom": "^3.0.8",
     "datamark": "^1.0.0",
     "es-toolkit": "^1.53.0",
     "immutable": "^5.2.1",
     "rcv-engine": "^1.0.3",
+    "seedrandom": "^3.0.5",
     "zod": "^4.6.7"
   }
 }
