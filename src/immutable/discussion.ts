@@ -21,7 +21,7 @@ export namespace Discussion {
         queue: List()
     }
     const makeTopic: Record.Factory<Topic> = Record(topicDefaults)
-    function createTopic(initiator: ParticipantId, description: string = "", uuid: string = crypto.randomUUID()): RecordOf<Topic> {
+    export function createTopic(initiator: ParticipantId, description: string = "", uuid: string = crypto.randomUUID()): RecordOf<Topic> {
         return makeTopic({
             uuid: uuid,
             initiator: initiator,
@@ -41,17 +41,29 @@ export namespace Discussion {
         stateKey: 'discussions',
         allParticipants: Map(),
         topics: List(),
+        speaker: undefined,
     }
     export const makeDiscussionQueue: Record.Factory<DiscussionQueue> = Record(discussionQueueDefaults)
 
-    function raiseTopic(queue: RecordOf<DiscussionQueue>, topic: RecordOf<Topic>): UpdateFnResult<DiscussionQueue> {
+    export function raiseTopic(queue: RecordOf<DiscussionQueue>, topic: RecordOf<Topic>): UpdateFnResult<DiscussionQueue> {
         return [
             queue.update('topics', tl => tl.push(topic)),
             makeWorldUpdates(),
         ]
     }
 
-    function raiseHandForTopic(queue: RecordOf<DiscussionQueue>, topicId: string, handRaiser: ParticipantId): UpdateFnResult<DiscussionQueue> {
+    export function closeTopic(queue: RecordOf<DiscussionQueue>, topicId: string): UpdateFnResult<DiscussionQueue> {
+        if (queue.topics.first()?.uuid === topicId) {
+            queue = queue.set('topics', queue.topics.rest())
+            return advance(queue)
+        }
+        return [
+            queue.update('topics', tl => tl.filter(t => t.uuid !== topicId)),
+            makeWorldUpdates()
+        ]
+    }
+
+    export function raiseHandForTopic(queue: RecordOf<DiscussionQueue>, topicId: string, handRaiser: ParticipantId): UpdateFnResult<DiscussionQueue> {
         return [
             queue.update('topics', tl => {
                 const index = tl.findIndex(t => t.uuid === topicId)
@@ -64,7 +76,7 @@ export namespace Discussion {
         ]
     }
 
-    function lowerHand(queue: RecordOf<DiscussionQueue>, topicId: string, handRaiser: ParticipantId): UpdateFnResult<DiscussionQueue> {
+    export function lowerHand(queue: RecordOf<DiscussionQueue>, topicId: string, handRaiser: ParticipantId): UpdateFnResult<DiscussionQueue> {
         return [
             queue.update('topics', tl => {
                 const topicIndex = tl.findIndex(t => t.uuid === topicId)
@@ -82,22 +94,32 @@ export namespace Discussion {
         ]
     }
 
-    function advance(queue: RecordOf<DiscussionQueue>): UpdateFnResult<DiscussionQueue> {
+    export function advance(queue: RecordOf<DiscussionQueue>): UpdateFnResult<DiscussionQueue> {
         if (queue.topics.isEmpty()) {
-            return [queue, makeWorldUpdates()]
+            return [queue.set('speaker', undefined), makeWorldUpdates()]
         }
-        var topic = queue.topics.first()
-        const speaker = topic?.queue.first()
+        var topic = queue.topics.first()!
+        const speaker = topic.queue.first()
         if (!speaker) {
-            throw new Error(`${topic?.uuid} topic did not have a speaker`)
+            throw new Error(`${topic.uuid} topic did not have a speaker`)
         }
-        topic = topic?.set('queue', topic?.queue.rest())
+        topic = topic.set('queue', topic.queue.rest())
         var topicsList = queue.topics
-        if (topic?.queue.isEmpty()) {
+        if (topic.queue.isEmpty()) {
             topicsList = topicsList.rest()
+        } else {
+            topicsList = topicsList.set(0, topic)
         }
         return [
             queue.withMutations(dq => {
+                if (queue.speaker) {
+                    let speakerMetadata = dq.allParticipants.get(queue.speaker.speaker) ?? 
+                        { timesJoined: 0, timeSpentTalking: Temporal.Duration.from({ seconds: 0 }) }
+                    speakerMetadata.timesJoined += 1
+                    speakerMetadata.timeSpentTalking = speakerMetadata.timeSpentTalking.add(
+                        Temporal.Now.instant().since(queue.speaker.startTime))
+                    dq.set('allParticipants', dq.allParticipants.set(queue.speaker.speaker, speakerMetadata))
+                }
                 dq.set('speaker', {speaker: speaker, startTime: Temporal.Now.instant()})
                 dq.set('topics', topicsList)
             }),
