@@ -1,6 +1,6 @@
 import { Set, List, Record, type RecordOf } from 'immutable';
 import { makeWorldUpdates, noOpDelete, type StateContainerSerialization, type UpdateFnResult } from '../state/world';
-import type { Participant, ParticipantId } from '../participants';
+import type { Participant, ParticipantId } from './participants';
 import { hash } from 'es-toolkit/util/hash';
 import { Commands } from '../state/commands';
 import seedrandom from 'seedrandom';

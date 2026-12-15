@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { createParticipant } from './participants'
+import { createParticipant } from './immutable/participants'
 import { DiscussionQueue } from './discussion'
 
 const alice = createParticipant("Alice", [])

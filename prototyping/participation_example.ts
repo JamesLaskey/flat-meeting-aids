@@ -2,7 +2,7 @@
 
 import { Access } from "../src/access";
 import { DiscussionQueue } from "../src/discussion";
-import { createParticipant, type Participant } from "../src/participants";
+import { createParticipant, type Participant } from "../src/immutable/participants";
 import { rotationForRole } from "../src/rotation";
 
 console.log(" ----- ROTATION ----- ")

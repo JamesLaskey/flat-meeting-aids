@@ -3,7 +3,7 @@ import { makeWorldUpdates, updateResultAsResult } from '../state/world'
 import { Voting } from './voting'
 import { List } from 'immutable'
 import { isError } from 'es-toolkit'
-import { createParticipant } from '../participants'
+import { createParticipant } from './participants'
 
 test("voting_createElection", () => {
     const salter = {

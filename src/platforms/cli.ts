@@ -1,11 +1,11 @@
 import { type RecordOf, List, Map } from "immutable";
-import { InMemAccess, type AccessSystem } from "../access";
+import { InMemAccess, type AccessSystem } from "../state/access";
 import { FileStorage, type PersistenceStore } from "../state/backup";
 import { type Broadcast, type Logger, type StateContainer, type World, type WorldUpdates } from "../state/world";
 import '../immutable/voting'
 import { $ } from "bun";
 import { Commands } from "../state/commands";
-import { createParticipant, type Participant } from "../participants";
+import { createParticipant, type Participant } from "../immutable/participants";
 import { parseArgs } from "util";
 import { Voting } from "../immutable/voting";
 

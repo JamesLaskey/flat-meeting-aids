@@ -1,4 +1,4 @@
-import { Access } from "./state/access"
+import { Access } from "../state/access"
 
 // Identifier which maps to a set of privileges
 export type Role = string

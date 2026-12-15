@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { FakeAccessSystem, FakeBroadcast, FakePersistenceStore, FakeWorld } from './testhelpers'
 import { worldObjectUpdate } from './state'
-import { createParticipant } from '../participants'
+import { createParticipant } from '../immutable/participants'
 import { Timekeeping } from '../immutable/timekeeping'
 import { Temporal } from '@js-temporal/polyfill'
 import { makeTimeNotification } from '../state/world'

@@ -1,7 +1,7 @@
 import { type RecordOf, List, Map } from 'immutable';
-import type { AccessSystem, Capability } from '../access';
+import type { AccessSystem, Capability } from './access';
 import { type Broadcast, type Logger, type StateContainer, type StateContainerSerialization, type World, type WorldUpdates } from './world'
-import type { Participant, Role } from '../participants';
+import type { Participant, Role } from '../immutable/participants';
 import type { PersistenceStore } from './backup';
 import { Voting } from '../immutable/voting';
 

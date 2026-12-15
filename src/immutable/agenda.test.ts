@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { Agenda } from './agenda'
 import { List, Set } from 'immutable'
 import { Temporal } from '@js-temporal/polyfill'
-import { createParticipant } from '../participants'
+import { createParticipant } from './participants'
 
 test("agenda_createAgenda_orderRespectsPriorities", () => {
     const mustItem = Agenda.makeItem({

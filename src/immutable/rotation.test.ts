@@ -3,7 +3,7 @@ import { makeSignal, makeWorldUpdates, updateResultAsResult } from '../state/wor
 import { Temporal } from '@js-temporal/polyfill'
 import { List, Map } from 'immutable'
 import { isError } from 'es-toolkit'
-import { createParticipant } from '../participants'
+import { createParticipant } from './participants'
 import { Rotation } from './rotation'
 
 test("rotation_createRotation", () => {

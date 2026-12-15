@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { Commands } from './commands'
 import { FakeAccessSystem, FakeBroadcast, FakePersistenceStore, FakeWorld } from './testhelpers'
-import { createParticipant } from '../participants'
+import { createParticipant } from '../immutable/participants'
 import { Voting } from '../immutable/voting'
 
 test("command_createElection_uuidsDifferent", async () => {

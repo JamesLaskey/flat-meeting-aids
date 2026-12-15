@@ -1,5 +1,5 @@
 import type { RecordOf } from "immutable";
-import type { Participant } from "../participants";
+import type { Participant } from "../immutable/participants";
 import { worldObjectCreate, worldObjectDelete, worldObjectUpdate, type CreateFn, type DeleteFn, type UpdateFn } from "./state";
 import type { World, WorldObject } from "./world";
 import Immutable from "immutable";

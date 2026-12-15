@@ -1,10 +1,10 @@
 import { Temporal } from "@js-temporal/polyfill";
 import { Map, type RecordOf } from "immutable";
 import { Record, List, Set } from 'immutable';
-import type { AccessSystem } from "../access";
+import type { AccessSystem } from "./access";
 import type { PersistenceStore } from "./backup";
 import type { Voting } from "../immutable/voting";
-import type { ParticipantId } from "../participants";
+import type { ParticipantId } from "../immutable/participants";
 import type { Timekeeping } from "../immutable/timekeeping";
 import type { Discussion } from "../immutable/discussion";
 import type { Rotation } from "../immutable/rotation";

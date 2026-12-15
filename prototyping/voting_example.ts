@@ -1,4 +1,4 @@
-import { createParticipant } from "../src/participants";
+import { createParticipant } from "../src/immutable/participants";
 import { ApprovalElection, OptInElection, OptOutElection, RankedChoiceElection } from "../src/voting";
 
 const Alice = createParticipant("Alice", [])

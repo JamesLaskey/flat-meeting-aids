@@ -1,5 +1,5 @@
 import { Temporal } from "@js-temporal/polyfill";
-import type { Participant } from "./participants";
+import type { Participant } from "./immutable/participants";
 import { drop, first } from "es-toolkit/compat";
 
 type SpeakerMetadata = {

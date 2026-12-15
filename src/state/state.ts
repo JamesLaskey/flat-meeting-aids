@@ -1,6 +1,6 @@
 import type { RecordOf } from "immutable"
 import type { UpdateFnResult, World, WorldObject, WorldUpdates } from "../state/world"
-import type { Participant } from "../participants"
+import type { Participant } from "../immutable/participants"
 
 export type UpdateFn<T extends Object> = (i: RecordOf<T>, ...args: Array<any>) => UpdateFnResult<T>
 export type CreateFn<T extends Object> = (...args: Array<any>) => RecordOf<T>

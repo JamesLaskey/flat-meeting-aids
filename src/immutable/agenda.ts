@@ -1,7 +1,7 @@
 import { Temporal } from "@js-temporal/polyfill"
 import { List, Set, Record, type RecordOf, OrderedSet } from "immutable"
 import type { Voting } from "./voting"
-import type { ParticipantId } from "../participants"
+import type { ParticipantId } from "./participants"
 
 export namespace Agenda {
     interface Decision {
