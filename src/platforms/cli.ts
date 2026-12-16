@@ -1,6 +1,6 @@
 import { type RecordOf, List, Map } from "immutable";
 import { InMemAccess, type AccessSystem } from "../state/access";
-import { FileStorage, type PersistenceStore } from "../state/backup";
+import { FileStorage, InMemoryStore, type PersistenceStore } from "../state/backup";
 import { AccessObserver, BroadcastObserver, LoggerObserver, StorageObserver, type Broadcast, type Logger, type StateContainer, type World, type WorldUpdateObserver, type WorldUpdates } from "../state/world";
 import '../immutable/voting'
 import { $ } from "bun";
@@ -10,12 +10,12 @@ import { parseArgs } from "util";
 import { Voting } from "../immutable/voting";
 
 class TermBroadcast implements Broadcast {
-    childProc: Bun.Subprocess;
-    constructor(childProc: Bun.Subprocess) {
-        this.childProc = childProc
-    }
     async send(json: string): Promise<void> {
-        this.childProc.send(json)
+        if (process.send === undefined) {
+            throw new Error("process.send is undefined")
+        }
+        console.log(`broadcast sending back ${json}`)
+        process.send(json)
     }
 }
 
@@ -27,8 +27,8 @@ class TerminalLogger implements Logger {
 
 const defaultPersistenceFile = "src/platforms/filebackup.json"
 class HostCliWorld implements World {
-    constructor(childProc: Bun.Subprocess) {
-        this.broadcast = new TermBroadcast(childProc)
+    constructor() {
+        this.broadcast = new TermBroadcast()
         this.observers = [
             new AccessObserver(this.access),
             new LoggerObserver(this.logger),
@@ -63,10 +63,13 @@ class ClientCliWorld implements World {
             return false
         }
         this.observers = [
-            new AccessObserver(rejectAllAccess)
+            new AccessObserver(rejectAllAccess),
         ]
     }
     state: Map<string, StateContainer<any>> = Map()
+    async setUp() {
+        this.state = await (new InMemoryStore()).restore(List([Voting.serializer]))
+    }
     observers: WorldUpdateObserver[];
     applyUpdate(updates: RecordOf<WorldUpdates>): void {
         throw new Error("Method not implemented.");
@@ -82,7 +85,7 @@ const { values, positionals } = parseArgs({
   options: {
     runAs: {
       type: "string",
-      default: "host",
+      default: "client",
     },
   },
   strict: true,
@@ -90,27 +93,61 @@ const { values, positionals } = parseArgs({
 });
 
 async function main() {
-    if (values.runAs === "host") {
-        const childProc = Bun.spawn(["bun", positionals[1]!, "--runAs", "client"], {
+    const adminActor = createParticipant("admin")
+    if (values.runAs === "client") {
+        var world = new ClientCliWorld()
+        await world.setUp()
+        const childProc = Bun.spawn(["bun", positionals[1]!, "--runAs", "host"], {
             ipc(message, childProc) {
-                console.log(`client proc response ${message}`)
+                const msg = JSON.parse(message)
+                const status = msg["status"]
+                if (status) {
+                    console.log(msg)
+                    return
+                }
+                const operation = msg["operation"]
+                if (operation) {
+                    const container = world.state.get(msg["stateKey"])
+                    if (!container) {
+                        console.log(`key ${msg['stateKey']} not found in world state`)
+                        return
+                    }
+                    const id = msg["id"]
+                    if (!id) {
+                        console.log(`id field in operation response not set`)
+                        return
+                    }
+                    const obj = msg["obj"]
+                    if (!obj) {
+                        console.log(`obj field in operation response not set`)
+                        return
+                    }
+                    switch (operation) {
+                        case "update":
+                            world.state = world.state.set(msg["stateKey"], container.set(id, obj))
+                            break;
+                        case "delete":
+                            world.state = world.state.set(msg["stateKey"], container.delete(id))
+                            break;
+                        case "create":
+                            world.state = world.state.set(msg["stateKey"], container.set(id, obj))
+                            break;
+                        default:
+                            console.log(`${operation} not recognized`)
+                            break;
+                    }
+                }
+                process.stdout.write(prompt);
             }
         })
         const prompt = "> ";
         process.stdout.write(prompt);
 
-        const world = new HostCliWorld(childProc)
-        await world.setUp()
-        const adminActor = createParticipant("admin")
-        world.access.check = (p: Participant, request: any) => {
-            return true
-        }
-        
-
         for await (const line of console) {
             const input = line.trim();
 
             if (input === "exit" || input === "quit") {
+                childProc.kill()
                 break;
             }
             const splitStr = input.split(' ', 3)
@@ -119,23 +156,33 @@ async function main() {
                 continue
             }
 
-            try {
-                const payload: Commands.Payload = {
-                    command: splitStr[0]!,
-                    actOnId: splitStr[1]!,
-                    args: splitStr[2]!,
-                }
-                console.log(payload)
-                console.log(await Commands.execute(world, adminActor, JSON.stringify(payload)))
-            } catch (e) {
-                console.log(e)
+            const payload: Commands.Payload = {
+                command: splitStr[0]!,
+                actOnId: splitStr[1]!,
+                args: splitStr[2]!,
             }
+            console.log(`sending ${JSON.stringify(payload)}`)
+            childProc.send(JSON.stringify(payload))
 
             process.stdout.write(prompt);
         }
     } else {
-        process.on("message", message => {
-            process.send(`child process received ${message}`)
+        const world = new HostCliWorld()
+        await world.setUp()
+        world.access.check = (p: Participant, request: any) => {
+            return true
+        }
+        process.on("message", async message => {
+            if (typeof message !== "string") {
+                console.log("received non JSON message to host")
+                return
+            }
+            try {
+                const result = await Commands.execute(world, adminActor, message)
+                process.send(result)
+            } catch (e) {
+                console.log(e)
+            }
         })
     }
 }

@@ -133,6 +133,6 @@ export class InMemoryStore implements PersistenceStore {
     }
 
     async restore(serializers: List<StateContainerSerialization<any>>): Promise<Map<string, StateContainer<any>>> {
-        throw new Error("InMemoryStore doesn't support restore, only use for testing")
+        return Map(serializers.map(s => [s.stateKey, Map()]))
     }
 }
