@@ -10,7 +10,12 @@ import { parseArgs } from "util";
 import { Voting } from "../immutable/voting";
 
 class TermBroadcast implements Broadcast {
+    childProc: Bun.Subprocess;
+    constructor(childProc: Bun.Subprocess) {
+        this.childProc = childProc
+    }
     send(json: string): void {
+        this.childProc.send(json)
     }
 }
 
@@ -22,10 +27,13 @@ class TerminalLogger implements Logger {
 
 const defaultPersistenceFile = "src/platforms/filebackup.json"
 class CliWorld implements World {
+    constructor(childProc: Bun.Subprocess) {
+        this.broadcast = new TermBroadcast(childProc)
+    }
     state: Map<string, StateContainer<any>> = Map()
     access: AccessSystem = new InMemAccess();
     storage: PersistenceStore = new FileStorage(defaultPersistenceFile);
-    broadcast: TermBroadcast = new TermBroadcast();
+    broadcast: TermBroadcast;
     logger: TerminalLogger = new TerminalLogger;
 
     serializers = List([Voting.serializer])
@@ -41,43 +49,69 @@ class CliWorld implements World {
 }
 
 async function routeCli(args: {command?: string, actOnId?: string, argsJSON?: string}) {
-    const world = new CliWorld()
-    await world.setUp()
-    const adminActor = createParticipant("admin")
-    world.access.check = (p: Participant, request: any) => {
-        return true
-    }
-    if (!args.command) {
-        console.log("must include command")
-        return
-    }
-    try {
-        const payload: Commands.Payload = {
-            command: args.command,
-            actOnId: args.actOnId ?? "",
-            args: args.argsJSON ?? "",
-        }
-        console.log(await Commands.execute(world, adminActor, JSON.stringify(payload)))
-    } catch (e) {
-        console.log(e)
-    }
+    
 }
 
 const { values, positionals } = parseArgs({
   args: Bun.argv,
   options: {
-    command: {
+    runAs: {
       type: "string",
-    },
-    actOnId: {
-      type: "string",
-    },
-    argsJSON: {
-      type: "string",
+      default: "host",
     },
   },
   strict: true,
   allowPositionals: true,
 });
 
-routeCli(values)
+async function main() {
+    if (values.runAs === "host") {
+        const childProc = Bun.spawn(["bun", positionals[1]!, "--runAs", "client"], {
+            ipc(message, childProc) {
+                console.log(`client proc response ${message}`)
+            }
+        })
+        const prompt = "> ";
+        process.stdout.write(prompt);
+
+        const world = new CliWorld(childProc)
+        await world.setUp()
+        const adminActor = createParticipant("admin")
+        world.access.check = (p: Participant, request: any) => {
+            return true
+        }
+        
+
+        for await (const line of console) {
+            const input = line.trim();
+
+            if (input === "exit" || input === "quit") {
+                break;
+            }
+            const splitStr = input.split(' ', 3)
+            if (splitStr.length !== 3) {
+                process.stdout.write("Must be exactly of form 'command' 'actOnId' 'argsJSON'");
+                continue
+            }
+
+            try {
+                const payload: Commands.Payload = {
+                    command: splitStr[0]!,
+                    actOnId: splitStr[1]!,
+                    args: splitStr[2]!,
+                }
+                console.log(payload)
+                console.log(await Commands.execute(world, adminActor, JSON.stringify(payload)))
+            } catch (e) {
+                console.log(e)
+            }
+
+            process.stdout.write(prompt);
+        }
+    } else {
+        process.on("message", message => {
+            process.send(`child process received ${message}`)
+        })
+    }
+}
+main()
