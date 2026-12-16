@@ -1,5 +1,5 @@
-import { List, Set, Record, type RecordOf } from 'immutable';
-import { makeWorldUpdates, type Schedule, type Signal, type UpdateFnResult, type WorldUpdates } from '../state/world';
+import { List, Record, type RecordOf } from 'immutable';
+import { makeWorldUpdates, type Schedule, type Signal, type UpdateFnResult } from '../state/world';
 import type { ParticipantId } from './participants';
 import { Temporal } from '@js-temporal/polyfill';
 

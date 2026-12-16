@@ -1,4 +1,4 @@
-import type { Participant, ParticipantId, Role } from "./participants"
+import type { Participant, ParticipantId, Role } from "../immutable/participants"
 
 export interface AccessSystem {
     addParticipant(p: Participant): void

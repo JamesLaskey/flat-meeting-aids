@@ -1,5 +1,5 @@
 import { Temporal } from '@js-temporal/polyfill';
-import type { Participant, ParticipantId } from './participants';
+import type { ParticipantId } from './participants';
 import { List, Map, Record, type RecordOf } from 'immutable';
 import { makeWorldUpdates, type UpdateFnResult } from '../state/world';
 
