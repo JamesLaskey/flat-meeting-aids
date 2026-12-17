@@ -61,13 +61,11 @@ test("rotation_advance_signals", () => {
         makeSignal({
             command: "com1",
             id: "uuidCom1",
-            args: Map(),
             actAs: alice,
         }),
         makeSignal({
             command: "com2",
             id: "uuidCom2",
-            args: Map(),
             actAs: alice,
         })
     )
@@ -86,13 +84,11 @@ test("rotation_advance_signals", () => {
         onActiveSignal: makeSignal({
             command: "com1",
             id: "uuidCom1",
-            args: Map(),
             actAs: alice,
         }),
         onInActiveSignal: makeSignal({
             command: "com2",
             id: "uuidCom2",
-            args: Map(),
             actAs: alice,
         }),
     }))
@@ -100,13 +96,13 @@ test("rotation_advance_signals", () => {
         signals: List([makeSignal({
             command: "com2",
             id: "uuidCom2",
-            args: Map([['active', candice]]),
+            argsJSON: '{"active":"candiceId"}',
             actAs: alice,
         }),
         makeSignal({
             command: "com1",
             id: "uuidCom1",
-            args: Map([['active', alice]]),
+            argsJSON: '{"active":"aliceId"}',
             actAs: alice,
         })])
     }))
@@ -122,13 +118,11 @@ test("rotation_changeMembership_currentActiveInNewMembership", () => {
         makeSignal({
             command: "com1",
             id: "uuidCom1",
-            args: Map(),
             actAs: alice,
         }),
         makeSignal({
             command: "com2",
             id: "uuidCom2",
-            args: Map(),
             actAs: alice,
         })
     )
@@ -147,13 +141,11 @@ test("rotation_changeMembership_currentActiveInNewMembership", () => {
         onActiveSignal: makeSignal({
             command: "com1",
             id: "uuidCom1",
-            args: Map(),
             actAs: alice,
         }),
         onInActiveSignal: makeSignal({
             command: "com2",
             id: "uuidCom2",
-            args: Map(),
             actAs: alice,
         })
     }))
@@ -170,13 +162,11 @@ test("rotation_changeMembership_currentActiveNotInNewMembership", () => {
         makeSignal({
             command: "com1",
             id: "uuidCom1",
-            args: Map(),
             actAs: alice,
         }),
         makeSignal({
             command: "com2",
             id: "uuidCom2",
-            args: Map(),
             actAs: alice,
         })
     )
@@ -195,13 +185,11 @@ test("rotation_changeMembership_currentActiveNotInNewMembership", () => {
         onActiveSignal: makeSignal({
             command: "com1",
             id: "uuidCom1",
-            args: Map(),
             actAs: alice,
         }),
         onInActiveSignal: makeSignal({
             command: "com2",
             id: "uuidCom2",
-            args: Map(),
             actAs: alice,
         })
     }))
@@ -209,13 +197,13 @@ test("rotation_changeMembership_currentActiveNotInNewMembership", () => {
         signals: List([makeSignal({
             command: "com2",
             id: "uuidCom2",
-            args: Map([['active', candice]]),
+            argsJSON: '{"active":"candiceId"}',
             actAs: alice,
         }),
         makeSignal({
             command: "com1",
             id: "uuidCom1",
-            args: Map([['active', beatrice]]),
+            argsJSON: '{"active":"beatriceId"}',
             actAs: alice,
         })])
     }))
