@@ -160,7 +160,7 @@ export class LoggerObserver implements WorldUpdateObserver {
         this.logger = logger
     }
     onRequest(fn: any, actor: Participant): boolean {
-        this.logger.log(`${actor.id} running command ${fn}`)
+        this.logger.log(`${actor.uuid} running command ${fn}`)
         return true
     }
     async onCreate(obj: WorldObject, json: string): Promise<void> {
