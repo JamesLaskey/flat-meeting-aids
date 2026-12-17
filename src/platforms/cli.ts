@@ -67,12 +67,27 @@ class ClientCliWorld implements World {
         ]
     }
     state: Map<string, StateContainer<any>> = Map()
+    serializers = List([Voting.serializer])
     async setUp() {
-        this.state = await (new InMemoryStore()).restore(List([Voting.serializer]))
+        this.state = await (new InMemoryStore()).restore(this.serializers)
     }
     observers: WorldUpdateObserver[];
     applyUpdate(updates: RecordOf<WorldUpdates>): void {
         throw new Error("Method not implemented.");
+    }
+
+    syncState(stateJSON: any) {
+        var state = Map<string, StateContainer<any>>().asMutable()
+        for (const serializer of this.serializers) {
+            const stateEntries = stateJSON[serializer.stateKey] ?? {}
+            var stateElement = Map<string, RecordOf<any>>().asMutable()
+            for (const key in stateEntries) {
+                const element = stateEntries[key];
+                stateElement = stateElement.set(key, serializer.toRecord(element))
+            }
+            state = state.set(serializer.stateKey, stateElement)
+        }
+        this.state = state.asImmutable()
     }
 }
 
@@ -94,11 +109,15 @@ async function main() {
     if (values.runAs === "client") {
         var world = new ClientCliWorld()
         await world.setUp()
+        
         const childProc = Bun.spawn(["bun", positionals[1]!, "--runAs", "host"], {
             ipc(message, childProc) {
                 const msg = JSON.parse(message)
                 const status = msg["result"]
                 if (status) {
+                    if (msg["command"] === "sync_state") {
+                        world.syncState(msg["data"])
+                    }
                     console.log(msg)
                     process.stdout.write(prompt);
                     return
@@ -137,6 +156,11 @@ async function main() {
                 }
             }
         })
+
+        childProc.send(JSON.stringify({
+            command: 'sync_state',
+        }))
+
         process.stdout.write(prompt);
 
         for await (const line of console) {

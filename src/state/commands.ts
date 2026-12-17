@@ -5,7 +5,13 @@ import type { World, WorldObject } from "./world";
 import Immutable from "immutable";
 
 export namespace Commands {
-    let registry = new Map<string, (world: World, actor: Participant, objectId: string, argsJSON: string) => Promise<string>>()
+    let registry = new Map<string, (world: World, actor: Participant, objectId: string, argsJSON: string) => Promise<object>>()
+    registry.set(
+        "sync_state",
+        async (world: World, actor: Participant, objectId: string, argsJSON: string) => {
+            return {data: world.state.toJSON()}
+        }
+    )
 
     export function registerUpdateCommand<T extends WorldObject>(
         fn: UpdateFn<T>,
@@ -24,7 +30,7 @@ export namespace Commands {
                 const args = jsonToArgs(JSON.parse(argsJSON))
                 const result = await worldObjectUpdate(world, actor, initialObj, fn, args);
                 world.state = world.state.set(stateKey, objMap?.set(objectId, result) ?? Immutable.Map())
-                return objectId
+                return {id: objectId}
             }
         )
     }
@@ -41,7 +47,7 @@ export namespace Commands {
                 const args = jsonToArgs(JSON.parse(argsJSON))
                 const result = await worldObjectCreate(world, actor, fn, args);
                 world.state = world.state.set(stateKey, world.state.get(stateKey)?.set(result.uuid, result) ?? Immutable.Map())
-                return result.uuid
+                return {id: result.uuid}
             }
         )
     }
@@ -63,7 +69,7 @@ export namespace Commands {
                 const args = jsonToArgs(JSON.parse(argsJSON))
                 await worldObjectDelete(world, actor, obj, fn, args);
                 world.state = world.state.set(stateKey, objMap.delete(objectId))
-                return objectId
+                return {id: objectId}
             }
         )
     }
@@ -84,10 +90,11 @@ export namespace Commands {
             payload.args = "{}"
         }
         try {
-            const id = await commandFn(world, authenticatedAs, payload.actOnId, payload.args)
+            const obj = await commandFn(world, authenticatedAs, payload.actOnId, payload.args)
             return JSON.stringify({
                 result: "success",
-                id: id,
+                command: payload.command,
+                ...obj,
             })
         } catch (e) {
             console.log(e)
