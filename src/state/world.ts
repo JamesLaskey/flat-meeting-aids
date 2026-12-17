@@ -24,13 +24,13 @@ export type StateContainer<T extends WorldObject> = Map<string, RecordOf<T>>;
 export interface Signal {
     command: string,
     id: string,
-    args: Map<string, any>,
+    argsJSON: string,
     actAs: ParticipantId,
 }
 const signalDefaults: Signal = {
     command: "",
     id: "",
-    args: Map(),
+    argsJSON: "{}",
     actAs: "",
 }
 export const makeSignal: Record.Factory<Signal> = Record(signalDefaults)
@@ -41,6 +41,13 @@ export interface Schedule {
     startingPoint: Temporal.Instant;
     signal: RecordOf<Signal>;
 }
+const scheduleDefaults: Schedule = {
+    uuid: "nouuidset",
+    advanceEvery: Temporal.Duration.from({days: 7}),
+    startingPoint: Temporal.Instant.fromEpochMilliseconds(100),
+    signal: makeSignal(),
+}
+export const makeSchedule: Record.Factory<Schedule> = Record(scheduleDefaults)
 
 export type TimerUUID = string
 export type NotificationAction = "none" | "closeDiscussion" | "voteNow" | "warning"
@@ -72,12 +79,14 @@ export type WorldUpdates = {
     endTimers: Set<TimerUUID>;
     signals: List<RecordOf<Signal>>;
     setSchedules: Set<Schedule>;
+    deleteSchedules: Set<string>;
 }
 const worldUpdateDefaults: WorldUpdates = {
     startTimers: List(),
     endTimers: Set(),
     signals: List(),
     setSchedules: Set(),
+    deleteSchedules: Set(),
 }
 export const makeWorldUpdates: Record.Factory<WorldUpdates> = Record(worldUpdateDefaults)
 

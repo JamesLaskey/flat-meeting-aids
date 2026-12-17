@@ -1,9 +1,11 @@
-import { List, Record, type RecordOf } from 'immutable';
-import { makeWorldUpdates, type Schedule, type Signal, type UpdateFnResult } from '../state/world';
+import { Set, List, Record, type RecordOf } from 'immutable';
+import { makeSchedule, makeSignal, makeWorldUpdates, noOpDelete, type Schedule, type Signal, type StateContainerSerialization, type UpdateFnResult, type WorldUpdates } from '../state/world';
 import type { ParticipantId } from './participants';
 import { Temporal } from '@js-temporal/polyfill';
+import { Commands } from '../state/commands';
 
 export namespace Rotation { 
+    const stateKey = "rotations"
     export type Rotation = {
         uuid: string;
         stateKey: string;
@@ -17,7 +19,7 @@ export namespace Rotation {
     }
     const rotationDefaults: Rotation = {
         uuid: 'nouuidset',
-        stateKey: 'rotations',
+        stateKey: stateKey,
         members: List(),
         upNext: '',
         current: '',
@@ -27,6 +29,19 @@ export namespace Rotation {
         onInActiveSignal: undefined
     }
     export const rotationFactory: Record.Factory<Rotation> = Record(rotationDefaults)
+
+    export const serializer: StateContainerSerialization<Rotation> = {
+            stateKey: stateKey,
+            toRecord: function (obj: any): RecordOf<Rotation> {
+                return rotationFactory({
+                    ...obj,
+                    members: List(obj.members),
+                    lastRotation: Temporal.Instant.from(obj.lastRotation),
+                    onActiveSignal: obj.onActiveSignal ? makeSignal(obj.onActiveSignal) : undefined,
+                    onInActiveSignal: obj.onInActiveSignal ? makeSignal(obj.onInActiveSignal) : undefined,
+                })
+            }
+        }
 
     export function createRotation(
         uuid: string = crypto.randomUUID(),
@@ -46,12 +61,35 @@ export namespace Rotation {
             onInActiveSignal: onInActive,
         })
     }
+    Commands.registerCreateCommand(
+        createRotation,
+        "rotation_create",
+        json => [
+            crypto.randomUUID(),
+            List(json.members),
+            json.onActive ? makeSignal(json.onActive) : undefined,
+            json.onInActive ? makeSignal(json.onInActive) : undefined,
+        ],
+        stateKey
+    )
+
+    export function deleteRotation(rot: RecordOf<Rotation>): RecordOf<WorldUpdates> {
+        return makeWorldUpdates({
+            deleteSchedules: rot.schedule ? Set([rot.schedule]) : Set()
+        })
+    }
+    Commands.registerDeleteCommand(
+        deleteRotation,
+        "rotation_delete",
+        json => [],
+        stateKey
+    )
 
     export function advance(rotation: RecordOf<Rotation>): UpdateFnResult<Rotation> {
         const worldUpdates = makeWorldUpdates({
             signals: List([
-                rotation.onInActiveSignal?.update('args', a => a.set('active', rotation.current)),
-                rotation.onActiveSignal?.update('args', a => a.set('active', rotation.upNext)),
+                rotation.onInActiveSignal?.set('argsJSON', JSON.stringify({active: rotation.current})),
+                rotation.onActiveSignal?.set('argsJSON', JSON.stringify({active: rotation.upNext})),
             ]).filter(s => s !== undefined)
         })
         const current = rotation.upNext
@@ -65,6 +103,12 @@ export namespace Rotation {
             lastRotation: Temporal.Now.instant(),
         }), worldUpdates]
     }
+    Commands.registerUpdateCommand(
+        advance,
+        "rotation_advance",
+        json => [],
+        stateKey,
+    )
 
     export function updateMembers(rotation: RecordOf<Rotation>, newMembers: List<ParticipantId>, upNext: ParticipantId): UpdateFnResult<Rotation> {
         if (!newMembers.contains(upNext)) {
@@ -79,13 +123,30 @@ export namespace Rotation {
         }
         return [newRot, makeWorldUpdates()]
     }
+    Commands.registerUpdateCommand(
+        updateMembers,
+        "rotation_updateMembers",
+        json => [
+            List(json.newMembers),
+            json.upNext,
+        ],
+        stateKey,
+    )
 
     export function setSchedule(rotation: RecordOf<Rotation>, schedule: RecordOf<Schedule>): UpdateFnResult<Rotation> {
         return [
             rotation.set('schedule', schedule.uuid),
             makeWorldUpdates({
-                
+                setSchedules: Set([schedule])    
             })
         ]
     }
+    Commands.registerUpdateCommand(
+        setSchedule,
+        "rotation_setSchedule",
+        json => [
+            makeSchedule({...json.schedule, signal: makeSignal(json.schedule.signal)})
+        ],
+        stateKey,
+    )
 }
