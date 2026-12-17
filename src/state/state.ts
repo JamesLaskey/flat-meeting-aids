@@ -2,9 +2,9 @@ import type { RecordOf } from "immutable"
 import type { UpdateFnResult, World, WorldObject, WorldUpdates } from "../state/world"
 import type { Participant } from "../immutable/participants"
 
-export type UpdateFn<T extends Object> = (i: RecordOf<T>, ...args: Array<any>) => UpdateFnResult<T>
-export type CreateFn<T extends Object> = (...args: Array<any>) => RecordOf<T>
-export type DeleteFn = (...args: Array<any>) => RecordOf<WorldUpdates>
+export type UpdateFn<T extends WorldObject> = (i: RecordOf<T>, ...args: Array<any>) => UpdateFnResult<T>
+export type CreateFn<T extends WorldObject> = (...args: Array<any>) => RecordOf<T>
+export type DeleteFn<T extends WorldObject> = (i: RecordOf<T>, ...args: Array<any>) => RecordOf<WorldUpdates>
 
 export async function worldObjectUpdate<T extends WorldObject>(
     world: World,
@@ -46,7 +46,7 @@ export async function worldObjectDelete<T extends WorldObject>(
     world: World,
     actor: Participant,
     obj: RecordOf<T>,
-    deleteFn: DeleteFn,
+    deleteFn: DeleteFn<T>,
     args: Array<any> = [],
 ): Promise<void> {
     const onRequestFalse = world.observers.map(o => o.onRequest(deleteFn, actor)).find(b => b === false)

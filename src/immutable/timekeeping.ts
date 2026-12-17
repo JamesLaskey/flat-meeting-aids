@@ -1,10 +1,12 @@
 import { Temporal } from '@js-temporal/polyfill';
-import { List, Record, type RecordOf } from 'immutable';
-import { makeWorldUpdates, type TimeNotification, type UpdateFnResult } from '../state/world';
+import { Set, List, Record, type RecordOf } from 'immutable';
+import { makeTimeNotification, makeWorldUpdates, type StateContainerSerialization, type TimeNotification, type UpdateFnResult, type WorldUpdates } from '../state/world';
 import { isError } from 'es-toolkit';
+import { Commands } from '../state/commands';
 
 export namespace Timekeeping {
     export namespace Meeting {
+        const stateKey = "meetingChains"
         export type TimerChain = {
             uuid: string;
             stateKey: string;
@@ -16,7 +18,7 @@ export namespace Timekeeping {
         }
         const meetingTimerChainDefaults: TimerChain = {
             uuid: "nouuidset",
-            stateKey: 'meetingChains',
+            stateKey: stateKey,
             notifications: List(),
             itemTimers: List(),
             currentItemTimer: undefined,
@@ -26,6 +28,19 @@ export namespace Timekeeping {
         type MeetingChainUpdateResult = UpdateFnResult<TimerChain>
 
         export const factory: Record.Factory<TimerChain> = Record(meetingTimerChainDefaults)
+        export const serializer: StateContainerSerialization<TimerChain> = {
+            stateKey: stateKey,
+            toRecord: function (obj: any): RecordOf<TimerChain> {
+                return factory({
+                    ...obj,
+                    notifications: List((obj.notifications ?? []).map(makeTimeNotification)),
+                    itemTimers: List((obj.itemTimers ?? []).map(makeTimeNotification)),
+                    intendedDuration: Temporal.Duration.from(obj.intendedDuration),
+                    runningBudget: Temporal.Duration.from(obj.runningBudget),
+                    currentItemTimer: obj.currentItemTimer ? makeTimeNotification(obj.currentItemTimer) : undefined,
+                })
+            }
+        }
 
         export function create(
             uuid: string = crypto.randomUUID(),
@@ -45,6 +60,31 @@ export namespace Timekeeping {
                 runningBudget: runningBudget,
             })
         }
+        Commands.registerCreateCommand(
+            create,
+            "timerchain_create",
+            json => [
+                crypto.randomUUID(), 
+                json.intendedDuration, 
+                List((json.timers ?? []).map(makeTimeNotification)),
+                List((json.notifications ?? []).map(makeTimeNotification)),
+            ],
+            stateKey
+        )
+
+        export function deleteChain(
+            timerChain: RecordOf<TimerChain>
+        ): RecordOf<WorldUpdates> {
+            return makeWorldUpdates({
+                endTimers: Set(timerChain.itemTimers.map(t => t.uuid).concat(timerChain.notifications.map(t => t.uuid)))
+            })
+        }
+        Commands.registerDeleteCommand(
+            deleteChain,
+            "timerchain_delete",
+            json => [],
+            stateKey
+        )
 
         export function advance(chain: RecordOf<TimerChain>): MeetingChainUpdateResult {
             var result = chain
@@ -69,6 +109,12 @@ export namespace Timekeeping {
             })
             return [result, updates]
         }
+        Commands.registerUpdateCommand(
+            advance,
+            "timerchain_advance",
+            json => [],
+            stateKey,
+        )
 
         export function start(chain: RecordOf<TimerChain>): MeetingChainUpdateResult {
             const result = advance(chain)
@@ -80,6 +126,12 @@ export namespace Timekeeping {
             const worldUpdates2 = updates.update('startTimers', t => t.concat(mtc2.notifications))
             return [mtc2, worldUpdates2]
         }
+        Commands.registerUpdateCommand(
+            start,
+            "timerchain_start",
+            json => [],
+            stateKey,
+        )
     }
 
     function getItemElapsedTime(timer: RecordOf<TimeNotification>): Temporal.Duration {
