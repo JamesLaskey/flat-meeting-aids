@@ -76,10 +76,6 @@ class ClientCliWorld implements World {
     }
 }
 
-async function routeCli(args: {command?: string, actOnId?: string, argsJSON?: string}) {
-    
-}
-
 const { values, positionals } = parseArgs({
   args: Bun.argv,
   options: {
@@ -94,15 +90,17 @@ const { values, positionals } = parseArgs({
 
 async function main() {
     const adminActor = createParticipant("admin")
+    const prompt = "> ";
     if (values.runAs === "client") {
         var world = new ClientCliWorld()
         await world.setUp()
         const childProc = Bun.spawn(["bun", positionals[1]!, "--runAs", "host"], {
             ipc(message, childProc) {
                 const msg = JSON.parse(message)
-                const status = msg["status"]
+                const status = msg["result"]
                 if (status) {
                     console.log(msg)
+                    process.stdout.write(prompt);
                     return
                 }
                 const operation = msg["operation"]
@@ -137,10 +135,8 @@ async function main() {
                             break;
                     }
                 }
-                process.stdout.write(prompt);
             }
         })
-        const prompt = "> ";
         process.stdout.write(prompt);
 
         for await (const line of console) {
@@ -150,10 +146,15 @@ async function main() {
                 childProc.kill()
                 break;
             }
+            if (input === "display") {
+                console.log(world.state.toJS())
+                process.stdout.write(prompt);
+                continue;
+            }
             const splitStr = input.split(' ', 3)
             if (splitStr.length !== 3) {
                 process.stdout.write("Must be exactly of form 'command' 'actOnId' 'argsJSON'");
-                continue
+                continue;
             }
 
             const payload: Commands.Payload = {
@@ -161,7 +162,6 @@ async function main() {
                 actOnId: splitStr[1]!,
                 args: splitStr[2]!,
             }
-            console.log(`sending ${JSON.stringify(payload)}`)
             childProc.send(JSON.stringify(payload))
 
             process.stdout.write(prompt);
