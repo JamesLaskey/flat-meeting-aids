@@ -69,6 +69,7 @@ export namespace Voting {
                 ...obj,
                 ballots: List((obj.ballots ?? []).map(ballotFactory)),
                 options: List((obj.options ?? []).map(electionOptionFactory)),
+                status: typeof obj.status === "string" ? obj.status : List(obj.status.map(electionOptionFactory))
             })
         }
     }
