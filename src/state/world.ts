@@ -189,3 +189,32 @@ export interface World {
 
     applyUpdate(updates: RecordOf<WorldUpdates>): void;
 }
+
+export abstract class BaseWorld implements World {
+    constructor(
+        observers: Array<WorldUpdateObserver>,
+        supportedSerializers: List<StateContainerSerialization<any>>
+    ) {
+        this.observers = observers
+        this.serializers = supportedSerializers
+    }
+    state: Map<string, StateContainer<any>> = Map()
+    observers: Array<WorldUpdateObserver>
+    serializers: List<StateContainerSerialization<any>>
+
+    setStateFromJSONObject(stateJSON: any) {
+        var state = Map<string, StateContainer<any>>().asMutable()
+        for (const serializer of this.serializers) {
+            const stateEntries = stateJSON[serializer.stateKey] ?? {}
+            var stateElement = Map<string, RecordOf<any>>().asMutable()
+            for (const key in stateEntries) {
+                const element = stateEntries[key];
+                stateElement = stateElement.set(key, serializer.toRecord(element))
+            }
+            state = state.set(serializer.stateKey, stateElement)
+        }
+        this.state = state.asImmutable()
+    }
+
+    abstract applyUpdate(updates: RecordOf<WorldUpdates>): void
+}
