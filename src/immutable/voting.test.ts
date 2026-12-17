@@ -49,8 +49,7 @@ test("voting_addOption", () => {
 })
 
 test("voting_addBallot_secretIdSet", () => {
-    const alice = createParticipant("alice", [])
-    alice.id = "aliceId"
+    const alice = createParticipant("alice", []).set("uuid", "aliceId")
     const salter = {
         getSalt() { return "salt" }
     }
@@ -142,9 +141,9 @@ test("voting_runElection_simpleMajority", () => {
     expect(result).toEqual(Voting.electionFactory({
         uuid: "uuid1",
         ballots: List([
-            Voting.ballotFactory({uuid: "uuid100", voter: alice.id, selectionIds: List(["uuid11"])}),
-            Voting.ballotFactory({uuid: "uuid101", voter: beatrice.id, selectionIds: List(["uuid10"])}),
-            Voting.ballotFactory({uuid: "uuid102", voter: candice.id, selectionIds: List(["uuid10"])}),
+            Voting.ballotFactory({uuid: "uuid100", voter: alice.uuid, selectionIds: List(["uuid11"])}),
+            Voting.ballotFactory({uuid: "uuid101", voter: beatrice.uuid, selectionIds: List(["uuid10"])}),
+            Voting.ballotFactory({uuid: "uuid102", voter: candice.uuid, selectionIds: List(["uuid10"])}),
         ]),
         options: List([
             Voting.electionOptionFactory({uuid: "uuid10", displayName: "option1"}),

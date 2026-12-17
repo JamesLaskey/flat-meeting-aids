@@ -123,7 +123,7 @@ export namespace Voting {
         if (!selectionIds.isSubset(election.options.map((o) => o.uuid))) {
             throw new Error(`${selectionIds} in vote not a subset of election options ${election.options}`)
         }
-        const voter = (election.areBallotsSecret) ? {secretId: hash(actor.id + election.salter.getSalt())} : actor.id
+        const voter = (election.areBallotsSecret) ? {secretId: hash(actor.uuid + election.salter.getSalt())} : actor.uuid
         if (election.ballots.map((b) => b.voter).contains(voter)) {
             throw new Error(`${actor} has already voted`)
         }

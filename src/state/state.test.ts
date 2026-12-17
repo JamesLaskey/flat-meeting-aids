@@ -47,8 +47,7 @@ test("update_addSecretBallot", async () => {
     const fakeAccess = new FakeAccessSystem()
     const fakeBroadcast = new FakeBroadcast()
     const testWorld = new FakeWorld(fakeAccess, fakePersist, fakeBroadcast)
-    const alice = createParticipant("Alice", [])
-    alice.id = "aliceId"
+    const alice = createParticipant("Alice", []).set("uuid", "aliceId")
     const salter = {
         getSalt() { return "salt" }
     }

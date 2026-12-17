@@ -3,11 +3,11 @@ import { createParticipant } from './participants'
 import { Discussion } from './discussion'
 import D = Discussion
 
-const alice = createParticipant("Alice", []).id
-const barb = createParticipant("Barbara", []).id
-const clarissa = createParticipant("Clarissa", []).id
-const dana = createParticipant("Dana", []).id
-const elena = createParticipant("Elena", []).id
+const alice = createParticipant("Alice", []).uuid
+const barb = createParticipant("Barbara", []).uuid
+const clarissa = createParticipant("Clarissa", []).uuid
+const dana = createParticipant("Dana", []).uuid
+const elena = createParticipant("Elena", []).uuid
 
 test("DiscussionQueue_raiseTopic_advanceIsTopicRaiser", () => {
     var dq = D.makeDiscussionQueue()

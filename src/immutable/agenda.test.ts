@@ -81,19 +81,19 @@ test("agenda_createAgenda_orderBasedOnVotes", () => {
     const urgentItem = Agenda.makeItem({
         uuid: "uuid2",
         priority: "urgent",
-        upVotes: Set([alice.id]),
+        upVotes: Set([alice.uuid]),
         expectedDuration: Temporal.Duration.from({minutes: 5}),
     })
     const urgentItem2 = Agenda.makeItem({
         uuid: "uuid3",
         priority: "urgent",
-        upVotes: Set([alice.id, beatrice.id]),
+        upVotes: Set([alice.uuid, beatrice.uuid]),
         expectedDuration: Temporal.Duration.from({minutes: 5}),
     })
     const urgentItem3 = Agenda.makeItem({
         uuid: "uuid3",
         priority: "urgent",
-        upVotes: Set([candice.id]),
+        upVotes: Set([candice.uuid]),
         expectedDuration: Temporal.Duration.from({minutes: 5}),
     })
 

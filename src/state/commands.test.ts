@@ -63,7 +63,7 @@ test("command_castVote_electionUpdates", async () => {
     expect(JSON.parse(voteResultJSON).result).toBe("success")
     expect(savedId).toEqual(electionId)
     const savedObj = JSON.parse(saved!)
-    expect(savedObj.ballots[0].voter).toEqual(alice.id)
+    expect(savedObj.ballots[0].voter).toEqual(alice.uuid)
 })
 
 test("command_deleteElection_deleted", async () => {
