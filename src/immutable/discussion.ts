@@ -1,9 +1,12 @@
 import { Temporal } from '@js-temporal/polyfill';
 import type { ParticipantId } from './participants';
 import { List, Map, Record, type RecordOf } from 'immutable';
-import { makeWorldUpdates, type UpdateFnResult } from '../state/world';
+import { makeWorldUpdates, noOpDelete, type StateContainerSerialization, type UpdateFnResult } from '../state/world';
+import { json } from 'zod';
+import { Commands } from '../state/commands';
 
 export namespace Discussion {
+    const stateKey = 'discussions'
     type SpeakerMetadata = {
         timeSpentTalking: Temporal.Duration;
         timesJoined: number;
@@ -38,12 +41,46 @@ export namespace Discussion {
     }
     const discussionQueueDefaults: DiscussionQueue = {
         uuid: 'nouuidset',
-        stateKey: 'discussions',
+        stateKey: stateKey,
         allParticipants: Map(),
         topics: List(),
         speaker: undefined,
     }
     export const makeDiscussionQueue: Record.Factory<DiscussionQueue> = Record(discussionQueueDefaults)
+
+    export const serializer: StateContainerSerialization<DiscussionQueue> = {
+        stateKey: stateKey,
+        toRecord: function (obj: any): RecordOf<DiscussionQueue> {
+            return makeDiscussionQueue({
+                ...obj,
+                allParticipants: Map(obj.allParticipants),
+                topics: List(obj.topics.map((t: any) => makeTopic({...t, queue: List(t.queue)}))),
+                speaker: obj.speaker ? {speaker: obj.speaker.speaker, startTime: Temporal.Instant.from(obj.speaker.startTime)} : undefined
+            })
+        }
+    }
+
+    export function createDiscussion(
+        uuid: string = crypto.randomUUID(), 
+    ): RecordOf<DiscussionQueue> {
+        return makeDiscussionQueue({
+            uuid: uuid,
+        })
+    }
+    Commands.registerCreateCommand(
+        createDiscussion,
+        "discussion_create",
+        json => [
+            crypto.randomUUID()
+        ],
+        stateKey
+    )
+    Commands.registerDeleteCommand(
+        noOpDelete,
+        "discussion_delete",
+        json => [],
+        stateKey
+    )
 
     export function raiseTopic(queue: RecordOf<DiscussionQueue>, topic: RecordOf<Topic>): UpdateFnResult<DiscussionQueue> {
         return [
@@ -51,6 +88,18 @@ export namespace Discussion {
             makeWorldUpdates(),
         ]
     }
+    Commands.registerUpdateCommand(
+        raiseTopic,
+        "discussion_raiseTopic",
+        json => [
+            makeTopic({
+                uuid: crypto.randomUUID(),
+                initiator: json.initiator,
+                description: json.description ?? ""
+            })
+        ],
+        stateKey
+    )
 
     export function closeTopic(queue: RecordOf<DiscussionQueue>, topicId: string): UpdateFnResult<DiscussionQueue> {
         if (queue.topics.first()?.uuid === topicId) {
@@ -62,6 +111,14 @@ export namespace Discussion {
             makeWorldUpdates()
         ]
     }
+    Commands.registerUpdateCommand(
+        closeTopic,
+        "discussion_closeTopic",
+        json => [
+            json.topicId
+        ],
+        stateKey
+    )
 
     export function raiseHandForTopic(queue: RecordOf<DiscussionQueue>, topicId: string, handRaiser: ParticipantId): UpdateFnResult<DiscussionQueue> {
         return [
@@ -75,6 +132,15 @@ export namespace Discussion {
             makeWorldUpdates(),
         ]
     }
+    Commands.registerUpdateCommand(
+        raiseHandForTopic,
+        "discussion_raiseHandForTopic",
+        json => [
+            json.topicId,
+            json.handRaiser
+        ],
+        stateKey
+    )
 
     export function lowerHand(queue: RecordOf<DiscussionQueue>, topicId: string, handRaiser: ParticipantId): UpdateFnResult<DiscussionQueue> {
         return [
@@ -93,6 +159,15 @@ export namespace Discussion {
             makeWorldUpdates(),
         ]
     }
+    Commands.registerUpdateCommand(
+        lowerHand,
+        "discussion_lowerHand",
+        json => [
+            json.topicId,
+            json.handRaiser
+        ],
+        stateKey
+    )
 
     export function advance(queue: RecordOf<DiscussionQueue>): UpdateFnResult<DiscussionQueue> {
         if (queue.topics.isEmpty()) {
@@ -126,4 +201,10 @@ export namespace Discussion {
             makeWorldUpdates(),
         ]
     }
+    Commands.registerUpdateCommand(
+        advance,
+        "discussion_advance",
+        json => [],
+        stateKey
+    )
 }
