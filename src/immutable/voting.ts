@@ -7,6 +7,7 @@ import seedrandom from 'seedrandom';
 import { tabulate, type Ranking } from 'rcv-engine';
 
 export namespace Voting {
+    const stateKey = "elections"
     // This should not be shared from host to clients, whoever controls this can fake votes and uncover secret ballots
     // This also needs special handling to save somewhere
     export interface Salter {
@@ -51,7 +52,7 @@ export namespace Voting {
     }
     const electionDefaults: Election = {
         uuid: 'nouuidset',
-        stateKey: 'elections',
+        stateKey: stateKey,
         ballots: List(),
         options: List(),
         status: "open",
@@ -61,7 +62,6 @@ export namespace Voting {
     }
     export const electionFactory: Record.Factory<Election> = Record(electionDefaults)
 
-    const stateKey = "elections"
     export const serializer: StateContainerSerialization<Election> = {
         stateKey: stateKey,
         toRecord: function (obj: any): RecordOf<Election> {
