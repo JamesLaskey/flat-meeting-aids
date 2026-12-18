@@ -9,7 +9,17 @@ import { Voting } from "../immutable/voting";
 import Peer, { DataConnection } from "peerjs";
 
 class PeerJsBroadcast implements Broadcast {
+    conns: DataConnection[] = []
+
+    addConn(conn: DataConnection) {
+        this.conns.push(conn)
+    }
+    
     async send(json: string): Promise<void> {
+        this.conns.forEach(conn => {
+            console.log("broadcasting")
+            conn.send(json)
+        });
     }
 }
 
@@ -19,6 +29,7 @@ class ConsoleLogger implements Logger {
     }
 }
 
+export var globalWorld: BaseWorld | undefined
 const serializers = List([
     Voting.serializer
 ])
@@ -46,6 +57,10 @@ class HostWorld extends BaseWorld {
         this.state = await this.storage.restore(this.serializers)
     }
 
+    onConnection(conn: DataConnection) {
+        this.broadcast.addConn(conn)
+    }
+
     applyUpdate(updates: RecordOf<WorldUpdates>): void {
         // TODO
     }
@@ -68,8 +83,7 @@ class ClientWorld extends BaseWorld {
     applyUpdate(updates: RecordOf<WorldUpdates>): void {
     }
 
-    onBroadcast(message: string) {
-        const msg = JSON.parse(message)
+    onBroadcast(msg: any) {
         const status = msg["result"]
         if (status) {
             if (msg["command"] === "sync_state") {
@@ -113,51 +127,80 @@ class ClientWorld extends BaseWorld {
     }
 }
 
-async function runHost(): Promise<string> {
-    var peer = new Peer();
-    console.log(`Peer id is ${peer.id}`)
+export async function runHost(): Promise<string> {
+    var peer = new Peer()
     const adminActor = createParticipant("admin")
     const world = new HostWorld()
     await world.setUp()
+    globalWorld = world
     world.access.check = (p: Participant, request: any) => {
         return true
     }
-    peer.on('connection', function (conn) {
-        conn.on("open", function () {
-            conn.on("data", async function (data) {
-                if (typeof data !== "string") {
-                    console.log("received non JSON message to host")
-                    return
-                }
-                try {
-                    const result = await Commands.execute(world, adminActor, data)
-                    conn.send(result)
-                } catch (e) {
-                    console.log(e)
-                }
-            })
+    const idPromise: Promise<string> = new Promise((resolve, reject) => {
+        peer.on('open', id => {
+            resolve(id)
         })
     })
-    return peer.id
+    const id = await idPromise
+
+    peer.on('connection', (conn) => {
+        console.log('incoming connection')
+        console.log(conn)
+        world.onConnection(conn)
+        conn.on('error', (e) => console.log(e))
+        conn.on("data", async (data) => {
+            try {
+                console.log(`Received ${data} from client`)
+                const result = await Commands.execute(world, adminActor, data as Commands.Payload)
+                conn.send(result)
+            } catch (e) {
+                console.log(e)
+            }
+        })
+    })
+    
+    console.log(`Peer id is ${id}`)
+    return id
 }
 
-async function runClient(hostId: string): Promise<DataConnection> {
+export async function runClient(hostId: string): Promise<DataConnection> {
     var peer = new Peer();
+    const onOpen: Promise<string> = new Promise((resolve, reject) => {
+        peer.on('open', id => {
+            resolve(id)
+        })
+    })
+    const id = await onOpen
     var world = new ClientWorld()
     await world.setUp()
+    globalWorld = world
 
     const conn = peer.connect(hostId)
-    conn.on("data", async function (data) {
+    conn.on("data", async (data) => {
         if (typeof data !== "string") {
             console.log("received non JSON message to client")
             return
         }
-        world.onBroadcast(data)
+        const parsed = JSON.parse(data)
+        world.onBroadcast(parsed)
+        console.log(`received from host: ${data}`)
     })
-    conn.on("open", function() {
-        conn.send(JSON.stringify({
-            command: 'sync_state',
-        }))
+    
+    conn.on('error', (e) => console.log(`client: ${e}`))
+   
+    const syncRequested: Promise<void> = new Promise((resolve, reject) => {
+        conn.on('open', () => {
+            conn.send({
+                command: 'sync_state',
+            })
+            resolve(undefined)
+        })
     })
+    await syncRequested
+    console.log("sync request sent")
     return conn
+}
+
+export async function clientSend(conn: DataConnection, payload: {command: string, actOnId: string, args: string}): Promise<void> {
+    return conn.send(payload)
 }

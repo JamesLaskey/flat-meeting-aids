@@ -1,9 +1,4 @@
-import { Agenda } from "../immutable/agenda"
-import { Discussion } from "../immutable/discussion"
-import { Rotation } from "../immutable/rotation"
-import { Timekeeping } from "../immutable/timekeeping"
-import { Voting } from "../immutable/voting"
-import { makeTimeNotification, type StateContainer, type StateContainerSerialization, type TimeNotification } from "./world"
+import { type StateContainer, type StateContainerSerialization } from "./world"
 import { List, Map, type RecordOf, fromJS } from "immutable"
 
 export interface PersistenceStore {
@@ -15,34 +10,34 @@ export interface PersistenceStore {
 export class BrowserPersistenceStore implements PersistenceStore {
     idSetKey = "flatMeetingAidKeys"
     async save(id: string, stateKey: string, json: string): Promise<void> {
-        const keysJSON = global.localStorage.getItem(this.idSetKey)
+        const keysJSON = window.localStorage.getItem(this.idSetKey)
         var keys: Map<string, string> = Map()
         if (keysJSON !== null) {
-            keys = JSON.parse(keysJSON)
+            keys = fromJS(JSON.parse(keysJSON))
         }
-        keys.set(id, stateKey)
-        global.localStorage.setItem(this.idSetKey, JSON.stringify(keys))
-        global.localStorage.setItem(id, json)
+        keys = keys.set(id, stateKey)
+        window.localStorage.setItem(this.idSetKey, JSON.stringify(keys))
+        window.localStorage.setItem(id, json)
     }
 
     async delete(id: string): Promise<void> {
-        global.localStorage.removeItem(id)
-        const keysJSON = global.localStorage.getItem(this.idSetKey)
+        window.localStorage.removeItem(id)
+        const keysJSON = window.localStorage.getItem(this.idSetKey)
         if (keysJSON === null) {
             throw new Error(`${id} was never saved to storage`)
         }
         var keys: Set<string> = JSON.parse(keysJSON)
         keys.delete(id)
-        global.localStorage.setItem(this.idSetKey, JSON.stringify(keys))
+        window.localStorage.setItem(this.idSetKey, JSON.stringify(keys))
     }
 
     async restore(serializers: List<StateContainerSerialization<any>>): Promise<Map<string, StateContainer<any>>> {
-        const keysJSON = global.localStorage.getItem(this.idSetKey)
+        const keysJSON = window.localStorage.getItem(this.idSetKey)
         if (keysJSON === null) {
-            return Map()
+            return Map(serializers.map(s => [s.stateKey, Map()]))
         }
-        var keys: Map<string, string> = JSON.parse(keysJSON)
-        return stateContainersFromMap(serializers, keys, global.localStorage.getItem)
+        var keys: Map<string, string> = fromJS(JSON.parse(keysJSON))
+        return stateContainersFromMap(serializers, keys, id => window.localStorage.getItem(id))
     }
 }
 
