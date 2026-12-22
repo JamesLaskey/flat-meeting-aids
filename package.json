@@ -20,6 +20,7 @@
     "datamark": "^1.0.0",
     "es-toolkit": "^1.53.0",
     "immutable": "^5.2.1",
+    "peer": "^1.0.2",
     "peerjs": "^1.5.5",
     "rcv-engine": "^1.0.3",
     "seedrandom": "^3.0.5",
