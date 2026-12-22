@@ -80,8 +80,7 @@ export namespace Commands {
         args: string;
     }
 
-    export async function execute(world: World, authenticatedAs: Participant, json: string): Promise<string> {
-        const payload = JSON.parse(json) as Payload
+    export async function execute(world: World, authenticatedAs: Participant, payload: Payload): Promise<string> {
         const commandFn = registry.get(payload.command)
         if (!commandFn) {
             throw new Error(`${payload.command} not registered`)

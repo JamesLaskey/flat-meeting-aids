@@ -202,7 +202,8 @@ async function main() {
                 return
             }
             try {
-                const result = await Commands.execute(world, adminActor, message)
+                const payload: Commands.Payload = JSON.parse(message)
+                const result = await Commands.execute(world, adminActor, payload)
                 process.send(result)
             } catch (e) {
                 console.log(e)

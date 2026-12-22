@@ -20,9 +20,9 @@ test("command_createElection_uuidsDifferent", async () => {
             options: [{uuid: "uuid1", displayName: "option1"}]
         })
     }
-    const resultJSON1 = await Commands.execute(testWorld, alice, JSON.stringify(payload))
+    const resultJSON1 = await Commands.execute(testWorld, alice, payload)
     const [id1, json1] = fakePersist.saved
-    const resultJSON2 = await Commands.execute(testWorld, alice, JSON.stringify(payload))
+    const resultJSON2 = await Commands.execute(testWorld, alice, payload)
     const [id2, json2] = fakePersist.saved
 
     const result1 = JSON.parse(resultJSON1)
@@ -47,7 +47,7 @@ test("command_castVote_electionUpdates", async () => {
             options: [{uuid: "uuid1", displayName: "option1"}, {uuid: "uuid2", displayName: "option2"}]
         })
     }
-    const createResultJSON = await Commands.execute(testWorld, alice, JSON.stringify(createPayload))
+    const createResultJSON = await Commands.execute(testWorld, alice, createPayload)
     const electionId = JSON.parse(createResultJSON).id
 
     const updatePayload: Commands.Payload = {
@@ -57,7 +57,7 @@ test("command_castVote_electionUpdates", async () => {
             selectionIds: ["uuid1"]
         })
     }
-    const voteResultJSON = await Commands.execute(testWorld, alice, JSON.stringify(updatePayload))
+    const voteResultJSON = await Commands.execute(testWorld, alice, updatePayload)
     const [savedId, saved] = fakePersist.saved
 
     expect(JSON.parse(voteResultJSON).result).toBe("success")
@@ -81,7 +81,7 @@ test("command_deleteElection_deleted", async () => {
             options: [{uuid: "uuid1", displayName: "option1"}, {uuid: "uuid2", displayName: "option2"}]
         })
     }
-    const createResultJSON = await Commands.execute(testWorld, alice, JSON.stringify(createPayload))
+    const createResultJSON = await Commands.execute(testWorld, alice, createPayload)
     const electionId = JSON.parse(createResultJSON).id
 
     const updatePayload: Commands.Payload = {
@@ -89,7 +89,7 @@ test("command_deleteElection_deleted", async () => {
         actOnId: electionId,
         args: '',
     }
-    const deleteResultJSON = await Commands.execute(testWorld, alice, JSON.stringify(updatePayload))
+    const deleteResultJSON = await Commands.execute(testWorld, alice, updatePayload)
     const deletedId = fakePersist.deleted
 
     expect(JSON.parse(deleteResultJSON).result).toBe("success")
