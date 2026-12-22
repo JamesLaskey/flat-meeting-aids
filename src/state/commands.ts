@@ -53,7 +53,7 @@ export namespace Commands {
     }
 
     export function registerDeleteCommand<T extends WorldObject>(
-        fn: DeleteFn,
+        fn: DeleteFn<T>,
         commandName: string,
         jsonToArgs: (json: any) => Array<any>,
         stateKey: string,
