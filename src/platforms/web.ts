@@ -66,7 +66,8 @@ class HostWorld extends BaseWorld {
     }
 }
 
-class ClientWorld extends BaseWorld {
+export class ClientWorld extends BaseWorld {
+    stateChangeListeners: Array<(state: typeof this.state) => void> = []
     constructor() {
         const rejectAllAccess = new InMemAccess()
         rejectAllAccess.check = (p: Participant, requestFn: string): boolean => {
@@ -88,6 +89,9 @@ class ClientWorld extends BaseWorld {
         if (status) {
             if (msg["command"] === "sync_state") {
                 this.setStateFromJSONObject(msg["data"])
+                for (const listener of this.stateChangeListeners) {
+                    listener(this.state)
+                }
             }
             console.log(msg)
             return
@@ -122,6 +126,9 @@ class ClientWorld extends BaseWorld {
                 default:
                     console.log(`${operation} not recognized`)
                     break;
+            }
+            for (const listener of this.stateChangeListeners) {
+                listener(this.state)
             }
         }
     }
