@@ -43,6 +43,7 @@ export namespace Voting {
     export type Election = {
         uuid: string;
         stateKey: string;
+        topic: string;
         ballots: List<RecordOf<Ballot>>;
         options: List<RecordOf<ElectionOption>>;
         status: ElectionStatus;
@@ -53,6 +54,7 @@ export namespace Voting {
     const electionDefaults: Election = {
         uuid: 'nouuidset',
         stateKey: stateKey,
+        topic: "",
         ballots: List(),
         options: List(),
         status: "open",
@@ -76,7 +78,8 @@ export namespace Voting {
 
     export function createElection(
         uuid: string = crypto.randomUUID(), 
-        type: ElectionType = "majority", 
+        type: ElectionType = "majority",
+        topic: string = "",
         options: List<RecordOf<ElectionOption>>, 
         areBallotsSecret: boolean = false,
         salter: Salter = new DefaultSalter(),
@@ -86,6 +89,7 @@ export namespace Voting {
         }
         return electionFactory({
             uuid: uuid,
+            topic: topic,
             options: options,
             type: type,
             areBallotsSecret: areBallotsSecret,
@@ -98,6 +102,7 @@ export namespace Voting {
         json => [
             crypto.randomUUID(), 
             json.type ?? "majority",
+            json.topic ?? "",
             List((json.options ?? []).map(electionOptionFactory)),
             json.areBallotsSecret ?? false,
             new DefaultSalter(),
