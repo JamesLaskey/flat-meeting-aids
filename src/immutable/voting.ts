@@ -103,7 +103,7 @@ export namespace Voting {
             crypto.randomUUID(), 
             json.type ?? "majority",
             json.topic ?? "",
-            List((json.options ?? []).map(electionOptionFactory)),
+            List((json.options ?? []).map((o: any) => electionOptionFactory({uuid: crypto.randomUUID(), ...o}))),
             json.areBallotsSecret ?? false,
             new DefaultSalter(),
         ],

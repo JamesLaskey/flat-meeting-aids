@@ -136,7 +136,7 @@ export class ClientWorld extends BaseWorld {
 
 export async function runHost(): Promise<string> {
     var peer = new Peer()
-    const adminActor = createParticipant("admin")
+    const adminActor = createParticipant("admin", [], "adminUUID")
     const world = new HostWorld()
     await world.setUp()
     globalWorld = world
