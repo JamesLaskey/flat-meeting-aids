@@ -45,3 +45,7 @@ document.getElementById("client-action")?.addEventListener("click", async ev => 
         args: "{}",
     })
 })
+
+document.getElementById("clear-world")?.addEventListener("click", ev => {
+    window.localStorage.clear()
+})
