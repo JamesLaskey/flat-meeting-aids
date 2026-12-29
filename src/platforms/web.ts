@@ -85,10 +85,10 @@ export class ClientWorld extends BaseWorld {
     }
 
     onBroadcast(msg: any) {
-        const status = msg["result"]
+        const status = msg.result
         if (status) {
-            if (msg["command"] === "sync_state") {
-                this.setStateFromJSONObject(msg["data"])
+            if (msg.command === "sync_state") {
+                this.setStateFromJSONObject(msg.data)
                 for (const listener of this.stateChangeListeners) {
                     listener(this.state)
                 }
@@ -96,32 +96,37 @@ export class ClientWorld extends BaseWorld {
             console.log(msg)
             return
         }
-        const operation = msg["operation"]
+        const operation = msg.operation
         if (operation) {
-            const container = this.state.get(msg["stateKey"])
+            const container = this.state.get(msg.stateKey)
             if (!container) {
-                console.log(`key ${msg['stateKey']} not found in world state`)
+                console.log(`key ${msg.stateKey} not found in world state`)
                 return
             }
-            const id = msg["id"]
+            const id = msg.id
             if (!id) {
                 console.log(`id field in operation response not set`)
                 return
             }
-            const obj = msg["obj"]
+            const obj = msg.obj
             if (!obj) {
                 console.log(`obj field in operation response not set`)
                 return
             }
+            const record = this.serializers.find(s => s.stateKey === msg.stateKey)?.toRecord(obj)
+            if (!record) {
+                console.log(`could not be converted to record, from statekey ${msg.stateKey}`)
+                return
+            }
             switch (operation) {
                 case "update":
-                    this.state = this.state.set(msg["stateKey"], container.set(id, obj))
+                    this.state = this.state.set(msg.stateKey, container.set(id, record))
                     break;
                 case "delete":
-                    this.state = this.state.set(msg["stateKey"], container.delete(id))
+                    this.state = this.state.set(msg.stateKey, container.delete(id))
                     break;
                 case "create":
-                    this.state = this.state.set(msg["stateKey"], container.set(id, obj))
+                    this.state = this.state.set(msg.stateKey, container.set(id, record))
                     break;
                 default:
                     console.log(`${operation} not recognized`)
