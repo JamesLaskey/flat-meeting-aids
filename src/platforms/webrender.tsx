@@ -1,8 +1,9 @@
 import type { StateContainer } from "../state/world"
 import { Voting } from "../immutable/voting"
 import type { Commands } from "../state/commands"
-import { useState } from "react"
+import { useId, useState } from "react"
 import type { ParticipantId } from "../immutable/participants"
+import { List } from "immutable"
 
 export interface Updater {
     sendCommand(payload: Commands.Payload): Promise<void>
@@ -34,22 +35,61 @@ function ElectionOptionList(props: {election: Voting.Election, updates: Updater}
     </ul>
 }
 
+function CreateElection(props: {updates: Updater}) {
+    const topicId = useId()
+    const optionInputId = useId()
+    const optionsListId = useId()
+
+    const [options, setOptions] = useState(List<string>())
+
+    async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
+        e.preventDefault()
+
+        const form = e.target
+        const formData = new FormData(form)
+
+        await props.updates.sendCommand({
+            command: "election_create",
+            actOnId: "",
+            args: JSON.stringify({
+                topic: formData.get("topic"),
+                options: options.map(o => { return {displayName: o} })
+            })
+        })
+    }
+
+    function handleAddOptionClick(e: React.MouseEvent<HTMLButtonElement>) {
+        e.preventDefault()
+        const input = document.getElementById(optionInputId) as HTMLInputElement
+        const newOption = input.value
+        if (options.find(o => o === newOption)) {
+            return
+        }
+        setOptions(options.push(newOption))
+    }
+
+    return <form method="post" onSubmit={handleSubmit}>
+        <label>Topic
+            <input id={topicId} name="topic" type="text" required />
+        </label>
+        <label>Options
+            <ul id={optionsListId}>
+                {options.map(o => <li key={o}>{o}</li>)}
+            </ul>
+            <input id={optionInputId} type="text" />
+            <button type="button" onClick={handleAddOptionClick}>Add Option</button>
+        </label>
+        <button type="submit">
+            Start New Election
+        </button>
+    </form>
+}
+
 function ElectionList(props: {state: StateContainer<any>, updates: Updater}) {
     const elections = (props.state as StateContainer<Voting.Election>)
     return <div>
         <h2>Elections</h2>
-        <button onClick={async () => {
-            await props.updates.sendCommand({
-                command: "election_create",
-                actOnId: "",
-                args: JSON.stringify({
-                    topic: "Topic asdf",
-                    options: [{displayName: "option1"}, {displayName: "option2"}]
-                })
-            })
-        }}>
-            Start New Election
-        </button>
+        <CreateElection updates={props.updates} />
         <div>
             { elections.valueSeq().sortBy(v => v.uuid).map(v => {
                 return <div key={v.uuid}>
