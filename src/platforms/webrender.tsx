@@ -85,6 +85,30 @@ function CreateElection(props: {updates: Updater}) {
     </form>
 }
 
+function ElectionOutcome(props: {election: Voting.Election, updates: Updater}) {
+    const result = props.election.status
+    if (result === "open") {
+        return <div>Election running
+            <button onClick={async () => await props.updates.sendCommand({
+                command: "election_runElection",
+                actOnId: props.election.uuid,
+                args: "{}"
+            })}>Close and Tally Votes</button>
+        </div>
+    }
+    if (result === "inconclusive") {
+        return <div>Election was inconclusive</div>
+    }
+    return <div>
+        <div>
+            Selected options
+        </div>
+        <ul>
+            {result.map(o => <li key={o.uuid}>{o.displayName}</li>)}
+        </ul>
+    </div>
+}
+
 function ElectionList(props: {state: StateContainer<any>, updates: Updater}) {
     const elections = (props.state as StateContainer<Voting.Election>)
     return <div>
@@ -94,6 +118,7 @@ function ElectionList(props: {state: StateContainer<any>, updates: Updater}) {
             { elections.valueSeq().sortBy(v => v.uuid).map(v => {
                 return <div key={v.uuid}>
                     <h4>{v.topic}</h4>
+                    <ElectionOutcome election={v} updates={props.updates}/>
                     <ElectionOptionList election={v} updates={props.updates} />
                 </div>
             })}
