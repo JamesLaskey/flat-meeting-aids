@@ -4,7 +4,7 @@ import { BrowserPersistenceStore, InMemoryStore} from "../state/backup";
 import { AccessObserver, BaseWorld, BroadcastObserver, LoggerObserver, StorageObserver, type Broadcast, type Logger, type WorldUpdates } from "../state/world";
 import '../immutable/voting'
 import { Commands } from "../state/commands";
-import { createParticipant, type Participant } from "../immutable/participants";
+import { createParticipant, participantSerializer, type Participant } from "../immutable/participants";
 import { Voting } from "../immutable/voting";
 import Peer, { DataConnection } from "peerjs";
 
@@ -31,6 +31,7 @@ class ConsoleLogger implements Logger {
 
 export var globalWorld: BaseWorld | undefined
 const serializers = List([
+    participantSerializer,
     Voting.serializer
 ])
 class HostWorld extends BaseWorld {
@@ -84,14 +85,18 @@ export class ClientWorld extends BaseWorld {
     applyUpdate(updates: RecordOf<WorldUpdates>): void {
     }
 
+    onStateUpdate() {
+        for (const listener of this.stateChangeListeners) {
+            listener(this.state)
+        }
+    }
+
     onBroadcast(msg: any) {
         const status = msg.result
         if (status) {
             if (msg.command === "sync_state") {
                 this.setStateFromJSONObject(msg.data)
-                for (const listener of this.stateChangeListeners) {
-                    listener(this.state)
-                }
+                this.onStateUpdate()
             }
             console.log(msg)
             return
@@ -132,9 +137,7 @@ export class ClientWorld extends BaseWorld {
                     console.log(`${operation} not recognized`)
                     break;
             }
-            for (const listener of this.stateChangeListeners) {
-                listener(this.state)
-            }
+            this.onStateUpdate()
         }
     }
 }

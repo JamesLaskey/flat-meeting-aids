@@ -44,7 +44,7 @@ Commands.registerCreateCommand(
     "participant_create",
     json => [
         json.name,
-        json.roles,
+        json.roles ?? [],
         crypto.randomUUID(),
     ],
     stateKey

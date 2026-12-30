@@ -2,16 +2,16 @@ import type { StateContainer } from "../state/world"
 import { Voting } from "../immutable/voting"
 import type { Commands } from "../state/commands"
 import { useId, useState } from "react"
-import type { ParticipantId } from "../immutable/participants"
-import { List } from "immutable"
+import { participantSerializer, type Participant, type ParticipantId } from "../immutable/participants"
+import Immutable, { isImmutable, List, Map } from "immutable"
 
 export interface Updater {
     sendCommand(payload: Commands.Payload): Promise<void>
-    actingAs(): ParticipantId
+    id: ParticipantId
 }
 
 function ElectionOptionList(props: {election: Voting.Election, updates: Updater}) {
-    const [voted, setVoted] = useState(props.election.ballots.map(b => b.voter).contains(props.updates.actingAs()))
+    const [voted, setVoted] = useState(props.election.ballots.map(b => b.voter).contains(props.updates.id))
     return <ul>
         { props.election.options.map(o => {
             return <li key={o.uuid}>
@@ -126,12 +126,67 @@ function ElectionList(props: {state: StateContainer<any>, updates: Updater}) {
     </div>
 }
 
+function ParticipantInfo(props: {p: Participant}) {
+    return <div>
+        <h3>{props.p.displayName}</h3>
+    </div>
+}
+
+function ParticipantListItem(props: {p: Participant, onClick?: React.MouseEventHandler<HTMLButtonElement>}) {
+    return <li>
+        <ParticipantInfo p={props.p} />
+        {props.onClick === undefined ? null : <button onClick={props.onClick}>Claim</button>}
+    </li>
+}
+function ParticipantList(props: {state: StateContainer<Participant>, updates: Updater}) {
+    const [active, setActive] = useState(props.state.get(props.updates.id))
+    const newParticipantNameId = useId()
+
+    let activeInfo = null
+    if (active !== undefined) {
+        activeInfo = <ParticipantInfo p={active} />
+    }
+    const list = props.state.map((v, k) => {
+        if (k === active?.uuid) {
+            return <ParticipantListItem p={v} key={k} />
+        }
+        return <ParticipantListItem p={v} key={k} onClick={() => {
+            props.updates.id = k
+            setActive(props.state.get(k))
+        }} />
+    }).valueSeq().toArray()
+    const result =  <div id="participant-list">
+        {activeInfo}
+        <ul>
+            {list}
+        </ul>
+        <label>
+            Name: 
+            <input type="text" id={newParticipantNameId} />
+        </label>
+        <button onClick={ async () => {
+            const newName = (document.getElementById(newParticipantNameId)! as HTMLInputElement).value
+            await props.updates.sendCommand({
+                command: "participant_create",
+                actOnId: "",
+                args: JSON.stringify({name: newName})
+            })
+        }}>New Participant</button>
+    </div>
+
+    return result
+}
+
 export function StateRoot(props: {state: Immutable.Map<string, StateContainer<any>>, updates: Updater}) {
     return <div key="stateRoot">
         { props.state.map((v, k) => {
+            if (k === participantSerializer.stateKey) {
+                return <ParticipantList key={k} state={v as StateContainer<Participant>} updates={props.updates}/>
+            }
             if (k === Voting.serializer.stateKey) {
                 return <ElectionList key={k} state={v} updates={props.updates}/>
             }
-        }).toArray() }
+            return null
+        }).toList() }
     </div>
 }

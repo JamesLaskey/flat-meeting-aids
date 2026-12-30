@@ -25,12 +25,10 @@ document.getElementById("client-button")?.addEventListener("click", async ev => 
         return
     }
     const updater: Updater = {
+        id: "adminUUID",
         sendCommand: async function (payload: Commands.Payload): Promise<void> {
             return clientSend(conn!, payload)
         },
-        actingAs: function (): ParticipantId {
-            return "adminUUID"
-        }
     };
     (globalWorld as ClientWorld).stateChangeListeners.push((s) => {
         reactRoot.render(<StateRoot state={s} updates={updater} />)
