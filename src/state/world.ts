@@ -211,7 +211,7 @@ export abstract class BaseWorld implements World {
                 const element = stateEntries[key];
                 stateElement = stateElement.set(key, serializer.toRecord(element))
             }
-            state = state.set(serializer.stateKey, stateElement)
+            state = state.set(serializer.stateKey, stateElement.asImmutable())
         }
         this.state = state.asImmutable()
     }
