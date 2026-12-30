@@ -1,5 +1,5 @@
 import { Temporal } from '@js-temporal/polyfill';
-import type { ParticipantId } from './participants';
+import type { Participant, ParticipantId } from './participants';
 import { List, Map, Record, type RecordOf } from 'immutable';
 import { makeWorldUpdates, noOpDelete, type StateContainerSerialization, type UpdateFnResult } from '../state/world';
 import { json } from 'zod';
@@ -16,12 +16,14 @@ export namespace Discussion {
         initiator: ParticipantId;
         description: string;
         queue: List<ParticipantId>;
+        motionsToTable: List<ParticipantId>;
     }
     const topicDefaults: Topic = {
         uuid: 'nouuidset',
         initiator: '',
         description: '',
-        queue: List()
+        queue: List(),
+        motionsToTable: List(),
     }
     const makeTopic: Record.Factory<Topic> = Record(topicDefaults)
     export function createTopic(initiator: ParticipantId, description: string = "", uuid: string = crypto.randomUUID()): RecordOf<Topic> {
@@ -54,7 +56,11 @@ export namespace Discussion {
             return makeDiscussionQueue({
                 ...obj,
                 allParticipants: Map(obj.allParticipants),
-                topics: List(obj.topics.map((t: any) => makeTopic({...t, queue: List(t.queue)}))),
+                topics: List(obj.topics.map((t: any) => makeTopic({
+                    ...t, 
+                    queue: List(t.queue),
+                    motionsToTable: List(t.motionsToTable),
+                }))),
                 speaker: obj.speaker ? {speaker: obj.speaker.speaker, startTime: Temporal.Instant.from(obj.speaker.startTime)} : undefined
             })
         }
@@ -97,6 +103,27 @@ export namespace Discussion {
                 initiator: json.initiator,
                 description: json.description ?? ""
             })
+        ],
+        stateKey
+    )
+
+    export function voteToTableTopic(queue: RecordOf<DiscussionQueue>, topicId: string, voter: Participant): UpdateFnResult<DiscussionQueue> {
+        return [
+            queue.update('topics', tl => {
+                const index = tl.findIndex(t => t.uuid === topicId)
+                if (index < 0) {
+                    throw new Error(`${topicId} topicId not found in queue with id ${queue.uuid}`)
+                }
+                return tl.set(index, tl.get(index)!.update('motionsToTable', m => m.push(voter.uuid)))
+            }),
+            makeWorldUpdates()
+        ]
+    }
+    Commands.registerUpdateCommand(
+        voteToTableTopic,
+        "discussion_voteToTableTopic",
+        json => [
+            json.topicId,
         ],
         stateKey
     )
