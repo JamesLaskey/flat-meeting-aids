@@ -1,5 +1,5 @@
 import { Temporal } from "@js-temporal/polyfill"
-import { List, Set, Record, type RecordOf, OrderedSet } from "immutable"
+import { Map, List, Set, Record, type RecordOf, OrderedSet } from "immutable"
 import type { Voting } from "./voting"
 import type { ParticipantId } from "./participants"
 import { noOpDelete, type StateContainerSerialization } from "../state/world"
@@ -25,6 +25,7 @@ export namespace Agenda {
         timesDiscussed: List<Temporal.Instant>,
         title: string,
         contentId: string | undefined,
+        additionalMetadata: Map<string, string>,
     }
     const itemDefaults: Item = {
         uuid: "nouuidset",
@@ -37,6 +38,7 @@ export namespace Agenda {
         title: "",
         timesDiscussed: List(),
         contentId: undefined,
+        additionalMetadata: Map(),
     }
     export const makeItem: Record.Factory<Item> = Record(itemDefaults)
     function itemFromJSONObject(obj: any): RecordOf<Item> {
@@ -46,6 +48,7 @@ export namespace Agenda {
             upVotes: Set(obj.upVotes),
             expectedDuration: Temporal.Duration.from(obj.expectedDuration),
             timesDiscussed: List(obj.timesDiscussed.map((o: any) => Temporal.Instant.from(o))),
+            additionalMetadata: Map(obj.additionalMetadata),
         })
     }
 
