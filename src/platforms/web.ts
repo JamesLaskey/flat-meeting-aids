@@ -2,10 +2,10 @@ import { type RecordOf, List } from "immutable";
 import { InMemAccess} from "../state/access";
 import { BrowserPersistenceStore, InMemoryStore} from "../state/backup";
 import { AccessObserver, BaseWorld, BroadcastObserver, LoggerObserver, StorageObserver, type Broadcast, type Logger, type WorldUpdates } from "../state/world";
-import '../immutable/voting'
+import '../data/voting'
 import { Commands } from "../state/commands";
-import { createParticipant, participantSerializer, type Participant } from "../immutable/participants";
-import { Voting } from "../immutable/voting";
+import { createParticipant, participantSerializer, type Participant } from "../data/participants";
+import { Voting } from "../data/voting";
 import Peer, { DataConnection } from "peerjs";
 
 class PeerJsBroadcast implements Broadcast {

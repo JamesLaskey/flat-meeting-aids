@@ -1,8 +1,8 @@
 import type { StateContainer } from "../state/world"
-import { Voting } from "../immutable/voting"
+import { Voting } from "../data/voting"
 import type { Commands } from "../state/commands"
 import { useId, useState } from "react"
-import { participantSerializer, type Participant, type ParticipantId } from "../immutable/participants"
+import { participantSerializer, type Participant, type ParticipantId } from "../data/participants"
 import Immutable, { isImmutable, List, Map } from "immutable"
 
 export interface Updater {

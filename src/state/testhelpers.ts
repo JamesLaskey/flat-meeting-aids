@@ -1,9 +1,9 @@
 import { type RecordOf, List, Map } from 'immutable';
 import type { AccessSystem, Capability } from './access';
 import { AccessObserver, BroadcastObserver, StorageObserver, type Broadcast, type Logger, type StateContainer, type StateContainerSerialization, type World, type WorldUpdateObserver, type WorldUpdates } from './world'
-import type { Participant, Role } from '../immutable/participants';
+import type { Participant, Role } from '../data/participants';
 import type { PersistenceStore } from './backup';
-import { Voting } from '../immutable/voting';
+import { Voting } from '../data/voting';
 
 export class FakeAccessSystem implements AccessSystem {
     allow = true

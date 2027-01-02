@@ -3,7 +3,7 @@ import { clientSend, ClientWorld, globalWorld, runClient, runHost } from "../src
 import { createRoot } from "react-dom/client"
 import { StateRoot, type Updater } from "../src/platforms/webrender"
 import type { Commands } from "../src/state/commands"
-import type { ParticipantId } from "../src/immutable/participants"
+import type { ParticipantId } from "../src/data/participants"
 
 const reactRoot = createRoot(document.getElementById("root")!)
 

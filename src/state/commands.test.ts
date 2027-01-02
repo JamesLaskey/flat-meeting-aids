@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest'
 import { Commands } from './commands'
 import { FakeAccessSystem, FakeBroadcast, FakePersistenceStore, FakeWorld } from './testhelpers'
-import { createParticipant } from '../immutable/participants'
-import { Voting } from '../immutable/voting'
+import { createParticipant } from '../data/participants'
+import { Voting } from '../data/voting'
 
 test("command_createElection_uuidsDifferent", async () => {
     const now = Temporal.Instant.fromEpochMilliseconds(10)

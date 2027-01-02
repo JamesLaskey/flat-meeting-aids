@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { Access, InMemAccess, test_setAccess } from './access'
-import { createParticipant } from '../immutable/participants'
+import { createParticipant } from '../data/participants'
 
 test("InMemAccess_registerCap_returnsTrueIfAdded", () => {
     test_setAccess(new InMemAccess())

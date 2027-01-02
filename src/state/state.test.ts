@@ -1,13 +1,13 @@
 import { expect, test } from 'vitest'
 import { FakeAccessSystem, FakeBroadcast, FakePersistenceStore, FakeWorld } from './testhelpers'
 import { worldObjectUpdate } from './state'
-import { createParticipant } from '../immutable/participants'
-import { Timekeeping } from '../immutable/timekeeping'
+import { createParticipant } from '../data/participants'
+import { Timekeeping } from '../data/timekeeping'
 import { Temporal } from '@js-temporal/polyfill'
 import { makeTimeNotification } from '../state/world'
 import { List } from 'immutable'
 import { isError } from 'es-toolkit'
-import { Voting } from '../immutable/voting'
+import { Voting } from '../data/voting'
 
 test("update_startmeetingtimersuccess_allSideEffects", async () => {
     const now = Temporal.Instant.fromEpochMilliseconds(10)

@@ -2,12 +2,12 @@ import { type RecordOf, List, Map } from "immutable";
 import { InMemAccess, type AccessSystem } from "../state/access";
 import { FileStorage, InMemoryStore, type PersistenceStore } from "../state/backup";
 import { AccessObserver, BroadcastObserver, LoggerObserver, StorageObserver, type Broadcast, type Logger, type StateContainer, type World, type WorldUpdateObserver, type WorldUpdates } from "../state/world";
-import '../immutable/voting'
+import '../data/voting'
 import { $ } from "bun";
 import { Commands } from "../state/commands";
-import { createParticipant, type Participant } from "../immutable/participants";
+import { createParticipant, type Participant } from "../data/participants";
 import { parseArgs } from "util";
-import { Voting } from "../immutable/voting";
+import { Voting } from "../data/voting";
 
 class TermBroadcast implements Broadcast {
     async send(json: string): Promise<void> {

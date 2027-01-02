@@ -3,7 +3,7 @@ import { Map, type RecordOf } from "immutable";
 import { Record, List, Set } from 'immutable';
 import type { AccessSystem } from "./access";
 import type { PersistenceStore } from "./backup";
-import type { Participant, ParticipantId } from "../immutable/participants";
+import type { Participant, ParticipantId } from "../data/participants";
 
 export type UpdateFnResult<T extends Object> = [RecordOf<T>, RecordOf<WorldUpdates>] 
 export function updateResultAsResult<T extends Object>(res: UpdateFnResult<T>): [RecordOf<T>, RecordOf<WorldUpdates>] {

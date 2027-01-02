@@ -1,5 +1,5 @@
 import type { RecordOf } from "immutable";
-import { participantSerializer, type Participant, type ParticipantId } from "../immutable/participants";
+import { participantSerializer, type Participant, type ParticipantId } from "../data/participants";
 import { worldObjectCreate, worldObjectDelete, worldObjectUpdate, type CreateFn, type DeleteFn, type UpdateFn } from "./state";
 import type { World, WorldObject } from "./world";
 import Immutable from "immutable";
