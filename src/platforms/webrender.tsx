@@ -150,7 +150,13 @@ function ParticipantList(props: {state: StateContainer<Participant>, updates: Up
         if (k === active?.uuid) {
             return <ParticipantListItem p={v} key={k} />
         }
-        return <ParticipantListItem p={v} key={k} onClick={() => {
+        return <ParticipantListItem p={v} key={k} onClick={async () => {
+            // TODO figure out how to handle error and the claim never goes through
+            await props.updates.sendCommand({
+                command: "participant_claim",
+                actOnId: k,
+                args: "{}"
+            })
             props.updates.id = k
             setActive(props.state.get(k))
         }} />

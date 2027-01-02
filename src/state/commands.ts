@@ -1,5 +1,5 @@
 import type { RecordOf } from "immutable";
-import type { Participant } from "../immutable/participants";
+import { participantSerializer, type Participant, type ParticipantId } from "../immutable/participants";
 import { worldObjectCreate, worldObjectDelete, worldObjectUpdate, type CreateFn, type DeleteFn, type UpdateFn } from "./state";
 import type { World, WorldObject } from "./world";
 import Immutable from "immutable";
@@ -98,6 +98,51 @@ export namespace Commands {
         } catch (e) {
             console.log(e)
             return JSON.stringify({result: "error", error: e})
+        }
+    }
+
+    export async function onData(world: World, authenticator: Authenticator, actorId: string, payload: Payload): Promise<string> {
+        const actAs = authenticator.resolveToParticipant(world, actorId)
+        if (!actAs) {
+            return JSON.stringify({result: "error", error: "not authenticated"})
+        }
+        if (payload.command === "participant_claim") {
+            try {
+                authenticator.claimParticipant(payload.actOnId, actorId)
+                return JSON.stringify({ result: "success", command: payload.command })
+            } catch (e) {
+                return JSON.stringify({ result: "error", error: e })
+            }
+        }
+        if (payload.command === "participant_unclaim") {
+            authenticator.unclaimParticipant(actorId)
+            return JSON.stringify({result: "success", command: payload.command})
+        }
+        return execute(world, actAs, payload)
+    }
+
+    export class Authenticator {
+        idToParticipant = new Map<string, ParticipantId>()
+        claimParticipant(participantId: ParticipantId, id: string) {
+            if (this.idToParticipant.has(id)) {
+                throw new Error(`already have a claim, unclaim first`)
+            }
+            if (this.idToParticipant.values().find(p => p === participantId)) {
+                throw new Error(`${participantId} already claimed, unclaim first`)
+            }
+            this.idToParticipant.set(id, participantId)
+        }
+
+        unclaimParticipant(id: string) {
+            this.idToParticipant.delete(id)
+        }
+
+        resolveToParticipant(world: World, id: string): Participant | undefined {
+            const participantId = this.idToParticipant.get(id)
+            if (!participantId) {
+                return undefined
+            }
+            return world.state.get(participantSerializer.stateKey)?.get(participantId) as Participant | undefined
         }
     }
 }

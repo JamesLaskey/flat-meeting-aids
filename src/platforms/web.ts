@@ -144,7 +144,6 @@ export class ClientWorld extends BaseWorld {
 
 export async function runHost(): Promise<string> {
     var peer = new Peer()
-    const adminActor = createParticipant("admin", [], "adminUUID")
     const world = new HostWorld()
     await world.setUp()
     globalWorld = world
@@ -158,6 +157,7 @@ export async function runHost(): Promise<string> {
     })
     const id = await idPromise
 
+    const authenticator = new Commands.Authenticator()
     peer.on('connection', (conn) => {
         console.log('incoming connection')
         console.log(conn)
@@ -166,11 +166,14 @@ export async function runHost(): Promise<string> {
         conn.on("data", async (data) => {
             try {
                 console.log(`Received ${data} from client`)
-                const result = await Commands.execute(world, adminActor, data as Commands.Payload)
+                const result = await Commands.onData(world, authenticator, conn.connectionId, data as Commands.Payload)
                 conn.send(result)
             } catch (e) {
                 console.log(e)
             }
+        })
+        conn.on("close", () => {
+            authenticator.unclaimParticipant(conn.connectionId)
         })
     })
     
