@@ -4,8 +4,9 @@ import { BrowserPersistenceStore, InMemoryStore} from "../state/backup";
 import { AccessObserver, BaseWorld, BroadcastObserver, LoggerObserver, StorageObserver, type Broadcast, type Logger, type WorldUpdates } from "../state/world";
 import '../data/voting'
 import { Commands } from "../state/commands";
-import { createParticipant, participantSerializer, type Participant } from "../data/participants";
+import { participantSerializer, type Participant } from "../data/participants";
 import { Voting } from "../data/voting";
+import "../data/participantcommands"
 import Peer, { DataConnection } from "peerjs";
 
 class PeerJsBroadcast implements Broadcast {

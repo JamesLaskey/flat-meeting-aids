@@ -39,15 +39,5 @@ export function createParticipant(name: string, roles: Array<Role> = [], uuid: s
     })
     return p
 }
-Commands.registerCreateCommand(
-    createParticipant,
-    "participant_create",
-    json => [
-        json.name,
-        json.roles ?? [],
-        crypto.randomUUID(),
-    ],
-    stateKey
-)
 
 //TODO: create delete and rename functions
