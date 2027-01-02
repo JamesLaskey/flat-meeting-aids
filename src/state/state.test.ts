@@ -53,7 +53,8 @@ test("update_addSecretBallot", async () => {
     }
     const election = Voting.createElection(
         "uuid1", 
-        "majority", 
+        "majority",
+        "topic",
         List([
             Voting.electionOptionFactory({uuid: "uuid10", displayName: "option1"}),
             Voting.electionOptionFactory({uuid: "uuid11", displayName: "option2"}),
@@ -74,6 +75,7 @@ test("update_addSecretBallot", async () => {
                 selectionIds: List(["uuid11"])
             })
         ]),
+        topic: "topic",
         options: List([
             Voting.electionOptionFactory({uuid: "uuid10", displayName: "option1"}),
             Voting.electionOptionFactory({uuid: "uuid11", displayName: "option2"}),
